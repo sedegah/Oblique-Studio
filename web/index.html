@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Oblique</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/svg/app-icon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/png/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/png/favicon-16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/png/favicon-180.png" />
+  <link rel="stylesheet" href="/assets/winforms.css" />
+</head>
+<body>
+
+  <nav class="menu-strip" id="menu-strip">
+    <div class="menu-brand" title="Oblique">
+      <svg width="18" height="18" viewBox="0 0 200 200" aria-hidden="true" style="flex:none;">
+        <path fill="#ececf1" transform="translate(-.2 -11.66)" d="M60 169.3A80 80 0 0 1 140 30.7L120 65.4A40 40 0 0 0 80 134.6Z"></path>
+        <path fill="#8a7fff" transform="translate(.2 11.66)" d="M140 30.7A80 80 0 0 1 60 169.3L80 134.6A40 40 0 0 0 120 65.4Z"></path>
+      </svg>
+      <span>oblique</span>
+    </div>
+    <div class="menu-item">
+      <button type="button" class="menu-trigger">File</button>
+      <div class="menu-dropdown">
+        <button type="button" class="menu-action" id="mi-open">Open Image... <span class="menu-shortcut">Ctrl+O</span></button>
+        <div class="menu-sep"></div>
+        <div id="mi-samples-container"></div>
+        <div class="menu-sep"></div>
+        <button type="button" class="menu-action" id="mi-export" disabled>Export Full Resolution... <span class="menu-shortcut">Ctrl+S</span></button>
+        <div class="menu-sep"></div>
+        <button type="button" class="menu-action" id="mi-proj-save" disabled>Save Project (.oblique)...</button>
+        <button type="button" class="menu-action" id="mi-proj-load" disabled>Load Project (.oblique)...</button>
+        <div class="menu-sep"></div>
+        <button type="button" class="menu-action" id="mi-batch">Batch Processor...</button>
+      </div>
+    </div>
+    <div class="menu-item">
+      <button type="button" class="menu-trigger">Edit</button>
+      <div class="menu-dropdown">
+        <button type="button" class="menu-action" id="mi-undo" disabled>Undo <span class="menu-shortcut">Ctrl+Z</span></button>
+        <button type="button" class="menu-action" id="mi-redo" disabled>Redo <span class="menu-shortcut">Ctrl+Y</span></button>
+        <div class="menu-sep"></div>
+        <button type="button" class="menu-action" id="mi-copy-settings" disabled>Copy Edit Settings <span class="menu-shortcut">Ctrl+Shift+C</span></button>
+        <button type="button" class="menu-action" id="mi-paste-settings" disabled>Paste Edit Settings <span class="menu-shortcut">Ctrl+Shift+V</span></button>
+        <div class="menu-sep"></div>
+        <button type="button" class="menu-action" id="mi-auto-dev" disabled>Smart Auto-Develop <span class="menu-shortcut">Ctrl+U</span></button>
+        <button type="button" class="menu-action" id="mi-reset" disabled>Reset All Adjustments <span class="menu-shortcut">Ctrl+R</span></button>
+      </div>
+    </div>
+    <div class="menu-item">
+      <button type="button" class="menu-trigger">Image</button>
+      <div class="menu-dropdown">
+        <button type="button" class="menu-action" id="mi-crop" disabled>Crop Tool <span class="menu-shortcut">C</span></button>
+        <button type="button" class="menu-action" id="mi-wb-dropper" disabled>White Balance Eyedropper <span class="menu-shortcut">W</span></button>
+        <button type="button" class="menu-action" id="mi-heal" disabled>Spot Healing Brush <span class="menu-shortcut">H</span></button>
+        <button type="button" class="menu-action" id="mi-heal-clear" disabled>Clear Healing Spots</button>
+        <div class="menu-sep"></div>
+        <button type="button" class="menu-action" id="mi-rot-cw" disabled>Rotate 90 CW</button>
+        <button type="button" class="menu-action" id="mi-rot-ccw" disabled>Rotate 90 CCW</button>
+        <div class="menu-sep"></div>
+        <button type="button" class="menu-action" id="mi-flip-h" disabled>Flip Horizontal</button>
+        <button type="button" class="menu-action" id="mi-flip-v" disabled>Flip Vertical</button>
+      </div>
+    </div>
+    <div class="menu-item">
+      <button type="button" class="menu-trigger">AI</button>
+      <div class="menu-dropdown" id="mi-presets-dropdown">
+        <button type="button" class="menu-action" data-preset-cmd="oblique_studio">Apply Preset: Oblique Studio</button>
+        <button type="button" class="menu-action" data-preset-cmd="oblique_night">Apply Preset: Oblique Night</button>
+        <button type="button" class="menu-action" data-preset-cmd="oblique_portrait">Apply Preset: Oblique Portrait</button>
+        <button type="button" class="menu-action" data-preset-cmd="oblique_editorial">Apply Preset: Oblique Editorial</button>
+        <button type="button" class="menu-action" data-preset-cmd="oblique_cinema">Apply Preset: Oblique Cinema</button>
+      </div>
+    </div>
+    <div class="menu-item">
+      <button type="button" class="menu-trigger">View</button>
+      <div class="menu-dropdown">
+        <button type="button" class="menu-action" id="mi-zoom-fit" disabled>Zoom to Fit <span class="menu-shortcut">0</span></button>
+        <button type="button" class="menu-action" id="mi-zoom-100" disabled>Actual Pixels (100%) <span class="menu-shortcut">1</span></button>
+        <div class="menu-sep"></div>
+        <button type="button" class="menu-action" id="mi-split" disabled>Toggle Split Compare <span class="menu-shortcut">\</span></button>
+        <button type="button" class="menu-action" id="mi-twoup" disabled>Toggle 2-Up Side-by-Side <span class="menu-shortcut">Y</span></button>
+        <button type="button" class="menu-action" id="mi-clip" disabled>Toggle Clipping Warning <span class="menu-shortcut">J</span></button>
+        <button type="button" class="menu-action" id="mi-mask-ov" disabled>Toggle Mask Overlay <span class="menu-shortcut">O</span></button>
+      </div>
+    </div>
+    <div class="menu-item">
+      <button type="button" class="menu-trigger">Help</button>
+      <div class="menu-dropdown">
+        <button type="button" class="menu-action" id="mi-shortcuts">Keyboard Shortcuts...</button>
+      </div>
+    </div>
+    <span class="menu-doc-title" id="menu-doc-title">Start</span>
+  </nav>
+
+  <div class="tool-strip">
+    <button type="button" class="ts-btn" id="tb-open" title="Open Image (Ctrl+O)">Open</button>
+    <button type="button" class="ts-btn ts-btn-primary" id="tb-export" disabled title="Export Full Resolution (Ctrl+S)">Export</button>
+    <button type="button" class="ts-btn" id="tb-batch" title="Batch Folder Processor">Batch</button>
+    <div class="ts-sep"></div>
+    <button type="button" class="ts-btn" id="tb-undo" disabled title="Undo (Ctrl+Z)">Undo</button>
+    <button type="button" class="ts-btn" id="tb-redo" disabled title="Redo (Ctrl+Y)">Redo</button>
+    <button type="button" class="ts-btn ts-btn-primary" id="tb-auto-dev" disabled title="One-Click AI Clarity: Real-ESRGAN + CodeFormer + Auto Tone (Ctrl+U)">Enhance (AI)</button>
+    <button type="button" class="ts-btn" id="tb-remove-bg" disabled title="One-Click AI Background Remover (Transparent PNG)">Remove BG</button>
+    <button type="button" class="ts-btn" id="tb-reset" disabled title="Reset All (Ctrl+R)">Reset</button>
+    <div class="ts-sep"></div>
+    <button type="button" class="ts-btn" id="tb-crop" disabled title="Interactive Crop Tool (C)">Crop</button>
+    <button type="button" class="ts-btn" id="tb-wb" disabled title="White Balance Eyedropper (W)">WB Picker</button>
+    <button type="button" class="ts-btn" id="tb-heal" disabled title="Spot Healing Brush (H)">Heal (H)</button>
+    <input type="number" id="heal-size" class="param-num" min="4" max="60" value="16" title="Healing Brush Radius (px, [ / ])" style="width:40px;" disabled />
+    <button type="button" class="ts-btn" id="tb-rot-ccw" disabled title="Rotate 90 CCW">Rot CCW</button>
+    <button type="button" class="ts-btn" id="tb-rot-cw" disabled title="Rotate 90 CW">Rot CW</button>
+    <button type="button" class="ts-btn" id="tb-flip-h" disabled title="Flip Horizontal">Flip H</button>
+    <div class="ts-sep"></div>
+    <button type="button" class="ts-btn" id="tb-zoom-out" disabled title="Zoom Out (-)">-</button>
+    <button type="button" class="ts-btn" id="tb-zoom-fit" disabled title="Fit to Window (0)">Fit</button>
+    <button type="button" class="ts-btn" id="tb-zoom-100" disabled title="100% Actual Pixels (1)">100%</button>
+    <button type="button" class="ts-btn" id="tb-zoom-in" disabled title="Zoom In (+)">+</button>
+    <div class="ts-sep"></div>
+    <button type="button" class="ts-btn" id="tb-split" disabled title="Split Compare (\)">Split</button>
+    <button type="button" class="ts-btn" id="tb-twoup" disabled title="2-Up Side-by-Side (Y)">2-Up</button>
+    <button type="button" class="ts-btn" id="tb-before" disabled title="Hold to view original (Space)">Before</button>
+    <button type="button" class="ts-btn" id="tb-clip" disabled title="Shadow/Highlight Clipping Overlay (J)">Clip</button>
+    <button type="button" class="ts-btn" id="tb-mask-ov" disabled title="Ruby-Lith Mask Overlay (O)">Mask (O)</button>
+    <div class="ts-sep"></div>
+    <span class="ts-label">Preset:</span>
+    <select id="preset-select" class="wf-select" disabled>
+      <option value="">-- Select Preset --</option>
+    </select>
+    <input id="file-input" type="file" accept="image/*,.dng,.cr2,.cr3,.nef,.arw,.raf,.orf,.rw2" hidden />
+    <input id="project-file-input" type="file" accept=".oblique,.json" hidden />
+  </div>
+
+  <div class="workspace">
+
+    <aside class="left-rail" id="left-rail">
+      <button type="button" class="wf-btn wf-btn-primary" id="btn-left-enhance" disabled style="width:100%;height:36px;font-weight:600;" title="One-Click AI Clarity (Real-ESRGAN + CodeFormer)">Enhance Photo (AI)</button>
+      <button type="button" class="wf-btn" id="btn-left-remove-bg" disabled style="width:100%;height:34px;font-weight:500;" title="One-Click AI Background Remover">Remove Background</button>
+      <fieldset class="wf-group">
+        <legend>Presets</legend>
+        <div class="preset-stack" id="left-preset-list"></div>
+      </fieldset>
+      <fieldset class="wf-group" style="flex:1;min-height:0;display:flex;flex-direction:column;">
+        <legend>History</legend>
+        <div class="history-list" id="left-history-list" style="flex:1;min-height:120px;max-height:none;"></div>
+      </fieldset>
+    </aside>
+
+    <main class="canvas-host" id="canvas-host">
+      <div class="empty-dialog" id="empty-dialog">
+        <div class="start-hero">
+          <svg width="112" height="112" viewBox="0 0 200 200" aria-hidden="true" style="flex:none;">
+            <path fill="#ececf1" transform="translate(-.2 -11.66)" d="M60 169.3A80 80 0 0 1 140 30.7L120 65.4A40 40 0 0 0 80 134.6Z"></path>
+            <path fill="#8a7fff" transform="translate(.2 11.66)" d="M140 30.7A80 80 0 0 1 60 169.3L80 134.6A40 40 0 0 0 120 65.4Z"></path>
+          </svg>
+          <div class="start-wordmark">oblique</div>
+          <p class="start-subtitle">Local, non-destructive editing and AI restoration</p>
+          <div class="empty-actions">
+            <button type="button" class="wf-btn wf-btn-primary" id="btn-empty-enhance">Upload &amp; Enhance (AI)</button>
+            <button type="button" class="wf-btn" id="btn-empty-open">Open photo</button>
+            <button type="button" class="wf-btn" id="btn-empty-batch">Batch process</button>
+          </div>
+          <section class="start-dropzone">
+            <h2 class="start-dropzone-title">Drop a JPEG, PNG, WebP, TIFF or RAW here</h2>
+            <div class="sample-list" id="empty-sample-list"></div>
+          </section>
+        </div>
+      </div>
+
+      <div class="viewport" id="viewport">
+        <div class="canvas-badge" id="canvas-badge">ORIGINAL (BEFORE)</div>
+        <div class="render-indicator" id="render-indicator">Rendering...</div>
+        <div class="stage-transform" id="stage-transform">
+          <img id="img-after" alt="Edited document" />
+          <canvas class="clip-overlay" id="clip-canvas"></canvas>
+          <img class="mask-overlay-img" id="mask-overlay-img" alt="" />
+          <div class="before-layer" id="before-layer">
+            <img id="img-before" alt="Original document" />
+          </div>
+          <div class="split-line" id="split-line">
+            <div class="split-handle">&lt;|&gt;</div>
+          </div>
+          <div class="crop-overlay" id="crop-overlay">
+            <div class="crop-box" id="crop-box">
+              <div class="crop-grid"></div>
+              <div class="crop-handle nw" data-handle="nw"></div>
+              <div class="crop-handle ne" data-handle="ne"></div>
+              <div class="crop-handle sw" data-handle="sw"></div>
+              <div class="crop-handle se" data-handle="se"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="crop-bar" id="crop-bar">
+          <span>Aspect:</span>
+          <select id="crop-aspect" class="wf-select">
+            <option value="free">Free</option>
+            <option value="1:1">1:1 Square</option>
+            <option value="4:5">4:5 Portrait</option>
+            <option value="3:2">3:2 Classic</option>
+            <option value="16:9">16:9 Wide</option>
+            <option value="9:16">9:16 Vertical</option>
+          </select>
+          <button type="button" class="wf-btn wf-btn-primary" id="btn-crop-apply">Apply Crop</button>
+          <button type="button" class="wf-btn" id="btn-crop-reset">Reset Crop</button>
+          <button type="button" class="wf-btn" id="btn-crop-cancel">Cancel</button>
+        </div>
+      </div>
+
+      <div class="two-up-view" id="two-up-view">
+        <div class="two-up-pane">
+          <span class="two-up-label">BEFORE (ORIGINAL)</span>
+          <img id="img-twoup-before" alt="Before" />
+        </div>
+        <div class="two-up-pane">
+          <span class="two-up-label">AFTER (OBLIQUE)</span>
+          <img id="img-twoup-after" alt="After" />
+        </div>
+      </div>
+    </main>
+
+    <aside class="inspector">
+      <div class="histogram-box">
+        <div class="histogram-head">
+          <span>RGB / Luminance Histogram</span>
+          <span id="hist-telemetry">Shd: 0.0% | Hlt: 0.0%</span>
+        </div>
+        <canvas id="histogram-canvas" width="310" height="76"></canvas>
+      </div>
+
+      <div class="tab-strip" id="tab-strip">
+        <button type="button" class="tab-btn is-active" data-tab="develop">Develop</button>
+        <button type="button" class="tab-btn" data-tab="curves">Curves/HSL</button>
+        <button type="button" class="tab-btn" data-tab="mask">Mask/LUT</button>
+        <button type="button" class="tab-btn" data-tab="ai">AI</button>
+        <button type="button" class="tab-btn" data-tab="info">Info</button>
+      </div>
+
+      <div class="tab-body">
+
+        <section class="tab-pane is-active" id="pane-develop">
+          <fieldset class="wf-group">
+            <legend>Light &amp; Exposure</legend>
+            <div class="param-row" data-param="exposure" data-min="-3" data-max="3" data-step="0.05" data-default="0" data-label="Exposure (EV)"></div>
+            <div class="param-row" data-param="contrast" data-min="-100" data-max="100" data-step="1" data-default="0" data-label="Contrast"></div>
+            <div class="param-row" data-param="highlights" data-min="-100" data-max="100" data-step="1" data-default="0" data-label="Highlights"></div>
+            <div class="param-row" data-param="shadows" data-min="-100" data-max="100" data-step="1" data-default="0" data-label="Shadows"></div>
+            <div class="param-row" data-param="whites" data-min="-100" data-max="100" data-step="1" data-default="0" data-label="Whites"></div>
+            <div class="param-row" data-param="blacks" data-min="-100" data-max="100" data-step="1" data-default="0" data-label="Blacks"></div>
+            <div class="param-row" data-param="dehaze" data-min="0" data-max="100" data-step="1" data-default="0" data-label="Dehaze"></div>
+            <div class="param-row" data-param="lowlight_lift" data-min="0" data-max="100" data-step="1" data-default="0" data-label="Low-Light Lift"></div>
+          </fieldset>
+
+          <fieldset class="wf-group">
+            <legend>White Balance &amp; Presence</legend>
+            <div class="param-row" data-param="auto_wb" data-min="0" data-max="100" data-step="1" data-default="0" data-label="Auto WB"></div>
+            <div class="param-row" data-param="temperature" data-min="-100" data-max="100" data-step="1" data-default="0" data-label="Temperature"></div>
+            <div class="param-row" data-param="tint" data-min="-100" data-max="100" data-step="1" data-default="0" data-label="Tint"></div>
+            <div class="param-row" data-param="vibrance" data-min="-100" data-max="100" data-step="1" data-default="0" data-label="Vibrance"></div>
+            <div class="param-row" data-param="saturation" data-min="-100" data-max="100" data-step="1" data-default="0" data-label="Saturation"></div>
+          </fieldset>
+
+          <fieldset class="wf-group">
+            <legend>Detail, Noise &amp; Optics</legend>
+            <div class="param-row" data-param="texture" data-min="-100" data-max="100" data-step="1" data-default="0" data-label="Texture"></div>
+            <div class="param-row" data-param="clarity" data-min="-100" data-max="100" data-step="1" data-default="0" data-label="Clarity"></div>
+            <div class="param-row" data-param="sharpen" data-min="0" data-max="100" data-step="1" data-default="0" data-label="Sharpen"></div>
+            <div class="param-row" data-param="sharpen_radius" data-min="0.5" data-max="3.0" data-step="0.1" data-default="1.2" data-label="Radius (px)"></div>
+            <div class="param-row" data-param="sharpen_masking" data-min="0" data-max="100" data-step="1" data-default="25" data-label="Masking"></div>
+            <div class="param-row" data-param="denoise_luma" data-min="0" data-max="100" data-step="1" data-default="0" data-label="Luminance NR"></div>
+            <div class="param-row" data-param="denoise_chroma" data-min="0" data-max="100" data-step="1" data-default="0" data-label="Color NR"></div>
+            <div class="param-row" data-param="neon_bloom" data-min="0" data-max="100" data-step="1" data-default="0" data-label="Highlight Bloom"></div>
+            <div class="param-row" data-param="vignette" data-min="-100" data-max="100" data-step="1" data-default="0" data-label="Vignette"></div>
+            <label class="wf-field">
+              <span>Lens Optical Profile</span>
+              <select id="sel-lens-profile" class="wf-select">
+                <option value="off">Off (Manual Only)</option>
+                <option value="auto">Auto-Detect from EXIF</option>
+              </select>
+            </label>
+            <div class="param-row" data-param="lens_distortion" data-min="-50" data-max="50" data-step="1" data-default="0" data-label="Lens Distortion"></div>
+            <div class="param-row" data-param="defringe" data-min="0" data-max="100" data-step="1" data-default="0" data-label="Defringe (CA)"></div>
+            <div class="param-row" data-param="grain_amount" data-min="0" data-max="100" data-step="1" data-default="0" data-label="Film Grain"></div>
+            <div class="param-row" data-param="grain_size" data-min="0.5" data-max="3.0" data-step="0.1" data-default="1.4" data-label="Grain Size"></div>
+            <div class="param-row" data-param="straighten" data-min="-15" data-max="15" data-step="0.2" data-default="0" data-label="Straighten (deg)"></div>
+          </fieldset>
+
+          <fieldset class="wf-group">
+            <legend>Custom User Presets</legend>
+            <div class="inline-row">
+              <input type="text" id="inp-preset-name" class="wf-input" placeholder="Preset name..." />
+              <button type="button" class="wf-btn" id="btn-save-preset">Save</button>
+              <button type="button" class="wf-btn" id="btn-del-preset" disabled>Delete</button>
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="tab-pane" id="pane-curves">
+          <fieldset class="wf-group">
+            <legend>Interactive Tone Curve</legend>
+            <div class="curve-tabs" id="curve-tabs">
+              <button type="button" class="curve-tab is-active" data-curve="curve_rgb">RGB</button>
+              <button type="button" class="curve-tab" data-curve="curve_r">Red</button>
+              <button type="button" class="curve-tab" data-curve="curve_g">Green</button>
+              <button type="button" class="curve-tab" data-curve="curve_b">Blue</button>
+            </div>
+            <canvas id="curve-canvas" width="280" height="180"></canvas>
+            <div class="inline-row" style="justify-content:space-between;">
+              <span class="wf-note">Click to add point, drag to shape, dbl-click point to remove.</span>
+              <button type="button" class="wf-btn" id="btn-curve-reset">Reset</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="wf-group">
+            <legend>8-Channel HSL Color Mixer</legend>
+            <div class="hsl-bands" id="hsl-bands">
+              <button type="button" class="hsl-band-btn is-active" data-band="red"><span class="hsl-swatch" style="background:#e03131"></span>Red</button>
+              <button type="button" class="hsl-band-btn" data-band="orange"><span class="hsl-swatch" style="background:#f76707"></span>Orange</button>
+              <button type="button" class="hsl-band-btn" data-band="yellow"><span class="hsl-swatch" style="background:#f59f00"></span>Yellow</button>
+              <button type="button" class="hsl-band-btn" data-band="green"><span class="hsl-swatch" style="background:#2f9e44"></span>Green</button>
+              <button type="button" class="hsl-band-btn" data-band="aqua"><span class="hsl-swatch" style="background:#1098ad"></span>Aqua</button>
+              <button type="button" class="hsl-band-btn" data-band="blue"><span class="hsl-swatch" style="background:#1c7ed6"></span>Blue</button>
+              <button type="button" class="hsl-band-btn" data-band="purple"><span class="hsl-swatch" style="background:#7048e8"></span>Purple</button>
+              <button type="button" class="hsl-band-btn" data-band="magenta"><span class="hsl-swatch" style="background:#d6336c"></span>Magenta</button>
+            </div>
+            <div class="param-row">
+              <span class="param-label">Hue</span>
+              <input type="range" id="hsl-h" class="param-range" min="-100" max="100" step="1" value="0" />
+              <input type="number" id="hsl-h-num" class="param-num" min="-100" max="100" value="0" />
+            </div>
+            <div class="param-row">
+              <span class="param-label">Saturation</span>
+              <input type="range" id="hsl-s" class="param-range" min="-100" max="100" step="1" value="0" />
+              <input type="number" id="hsl-s-num" class="param-num" min="-100" max="100" value="0" />
+            </div>
+            <div class="param-row">
+              <span class="param-label">Luminance</span>
+              <input type="range" id="hsl-l" class="param-range" min="-100" max="100" step="1" value="0" />
+              <input type="number" id="hsl-l-num" class="param-num" min="-100" max="100" value="0" />
+            </div>
+            <div class="inline-row" style="justify-content:flex-end;">
+              <button type="button" class="wf-btn" id="btn-hsl-reset">Reset Band</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="wf-group">
+            <legend>Split Toning</legend>
+            <div class="param-row" data-param="split_shadow_hue" data-min="0" data-max="360" data-step="1" data-default="215" data-label="Shadow Hue"></div>
+            <div class="param-row" data-param="split_shadow_sat" data-min="0" data-max="100" data-step="1" data-default="0" data-label="Shadow Sat"></div>
+            <div class="param-row" data-param="split_highlight_hue" data-min="0" data-max="360" data-step="1" data-default="38" data-label="Highlight Hue"></div>
+            <div class="param-row" data-param="split_highlight_sat" data-min="0" data-max="100" data-step="1" data-default="0" data-label="Highlight Sat"></div>
+          </fieldset>
+        </section>
+
+        <section class="tab-pane" id="pane-mask">
+          <fieldset class="wf-group">
+            <legend>Multi-Layer Masking Stack</legend>
+            <div class="inline-row">
+              <select id="sel-add-mask-type" class="wf-select" style="flex:1;">
+                <option value="background">Auto Background (Bokeh)</option>
+                <option value="subject">Auto Subject (Foreground)</option>
+                <option value="face">Auto Detected Faces</option>
+                <option value="radial">Radial Gradient</option>
+                <option value="linear">Linear Gradient (Sky)</option>
+              </select>
+              <button type="button" class="wf-btn" id="btn-add-mask">+ Add</button>
+            </div>
+            <div class="layer-list" id="mask-layer-list">
+              <div style="padding:6px;color:#666;">No mask layers. Click + Add above.</div>
+            </div>
+            <div id="mask-editor-box" style="display:grid;gap:6px;">
+              <label class="wf-check">
+                <input type="checkbox" id="chk-mask-invert" />
+                Invert Selected Mask
+              </label>
+              <div class="param-row">
+                <span class="param-label">Bokeh Blur</span>
+                <input type="range" id="mask-bokeh" class="param-range" min="0" max="100" step="1" value="0" />
+                <input type="number" id="mask-bokeh-num" class="param-num" min="0" max="100" value="0" />
+              </div>
+              <div class="param-row">
+                <span class="param-label">Exposure (EV)</span>
+                <input type="range" id="mask-exp" class="param-range" min="-2.5" max="2.5" step="0.05" value="0" />
+                <input type="number" id="mask-exp-num" class="param-num" min="-2.5" max="2.5" step="0.05" value="0" />
+              </div>
+              <div class="param-row">
+                <span class="param-label">Warmth</span>
+                <input type="range" id="mask-warmth" class="param-range" min="-100" max="100" step="1" value="0" />
+                <input type="number" id="mask-warmth-num" class="param-num" min="-100" max="100" value="0" />
+              </div>
+              <div class="param-row">
+                <span class="param-label">Clarity</span>
+                <input type="range" id="mask-clarity" class="param-range" min="-100" max="100" step="1" value="0" />
+                <input type="number" id="mask-clarity-num" class="param-num" min="-100" max="100" value="0" />
+              </div>
+              <div class="param-row">
+                <span class="param-label">Saturation</span>
+                <input type="range" id="mask-sat" class="param-range" min="-100" max="100" step="1" value="0" />
+                <input type="number" id="mask-sat-num" class="param-num" min="-100" max="100" value="0" />
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="wf-group">
+            <legend>3D LUT &amp; Film Stocks (.cube)</legend>
+            <label class="wf-field">
+              <span>Active Film Stock / 3D LUT</span>
+              <select id="sel-lut" class="wf-select"></select>
+            </label>
+            <div class="param-row" data-param="lut_strength" data-min="0" data-max="100" data-step="1" data-default="65" data-label="LUT Intensity"></div>
+            <div class="inline-row">
+              <button type="button" class="wf-btn" id="btn-upload-lut">Import .cube LUT...</button>
+              <input type="file" id="lut-file-input" accept=".cube" hidden />
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="tab-pane" id="pane-ai">
+          <fieldset class="wf-group">
+            <legend>AI Background Remover (U2-Net)</legend>
+            <label class="wf-field">
+              <span>Background Mode</span>
+              <select id="sel-remove-bg" class="wf-select">
+                <option value="off">Off (Keep Original)</option>
+                <option value="transparent">Transparent Cutout (PNG)</option>
+                <option value="white">Studio White</option>
+                <option value="black">Studio Black</option>
+                <option value="studio">Obsidian Dark Studio</option>
+              </select>
+            </label>
+          </fieldset>
+
+          <fieldset class="wf-group">
+            <legend>Face Restoration (CodeFormer / YuNet)</legend>
+            <label class="wf-check">
+              <input type="checkbox" id="chk-face-restore" />
+              Enable Automatic Face Restoration
+            </label>
+            <div class="param-row" data-param="face_fidelity" data-min="0" data-max="1" data-step="0.05" data-default="0.65" data-label="Global Fidelity"></div>
+            <p class="wf-note" id="ai-face-note">Status: checking...</p>
+          </fieldset>
+
+          <fieldset class="wf-group">
+            <legend>Per-Face Inspector</legend>
+            <div class="face-list" id="face-list">
+              <div style="padding:8px;color:#666;">Open a photo to detect faces.</div>
+            </div>
+          </fieldset>
+
+          <fieldset class="wf-group">
+            <legend>Super-Resolution (Real-ESRGAN x4v3)</legend>
+            <label class="wf-field">
+              <span>Output Scale Mode</span>
+              <select id="sel-upscale" class="wf-select">
+                <option value="off">Off (Native Resolution)</option>
+                <option value="restore">1x Neural Detail Restore</option>
+                <option value="2x">2x HD Super-Resolution</option>
+                <option value="4x">4x Ultra Super-Resolution</option>
+              </select>
+            </label>
+            <div class="param-row" data-param="ai_denoise" data-min="0" data-max="100" data-step="1" data-default="35" data-label="AI Denoise (WDN)"></div>
+            <p class="wf-note" id="ai-esr-note">Status: checking...</p>
+          </fieldset>
+
+          <fieldset class="wf-group">
+            <legend>Neural Color Engine (ObliqueNet)</legend>
+            <label class="wf-field">
+              <span>Engine Mode</span>
+              <select id="sel-ai-engine" class="wf-select">
+                <option value="instant">Parametric Engine Only</option>
+                <option value="hybrid">Hybrid (ObliqueNet + Parametric)</option>
+                <option value="neural">ObliqueNet Checkpoint Only</option>
+              </select>
+            </label>
+            <p class="wf-note" id="ai-ckpt-note">Status: checking...</p>
+          </fieldset>
+        </section>
+
+        <section class="tab-pane" id="pane-info">
+          <fieldset class="wf-group">
+            <legend>200% Detail Loupe (Hover Canvas)</legend>
+            <div class="loupe-wrap">
+              <canvas id="loupe-canvas" width="280" height="124"></canvas>
+            </div>
+          </fieldset>
+
+          <fieldset class="wf-group">
+            <legend>Snapshots &amp; A/B Compare</legend>
+            <div class="inline-row">
+              <input type="text" id="inp-snap-name" class="wf-input" placeholder="Snapshot name..." />
+              <button type="button" class="wf-btn" id="btn-save-snap">Save</button>
+              <button type="button" class="wf-btn" id="btn-reset-ab" title="Reset A to Original">A=Orig</button>
+            </div>
+            <div class="layer-list" id="snapshot-list" style="max-height:105px;">
+              <div style="padding:6px;color:#666;">No snapshots saved yet.</div>
+            </div>
+          </fieldset>
+
+          <fieldset class="wf-group">
+            <legend>Non-Destructive Edit History</legend>
+            <div class="history-list" id="history-list" style="min-height:110px;max-height:155px;"></div>
+          </fieldset>
+
+          <fieldset class="wf-group">
+            <legend>EXIF &amp; Document Metadata</legend>
+            <table class="meta-table" id="meta-table">
+              <tbody><tr><td colspan="2" style="color:#666;">No document open.</td></tr></tbody>
+            </table>
+          </fieldset>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <div class="filmstrip" id="filmstrip">
+    <div id="filmstrip-items" style="display:flex;gap:6px;"></div>
+    <div class="film-actions">
+      <button type="button" class="wf-btn" id="btn-film-copy" title="Copy Settings (Ctrl+Shift+C)">Copy Settings</button>
+      <button type="button" class="wf-btn" id="btn-film-paste" disabled title="Paste Settings (Ctrl+Shift+V)">Paste Settings</button>
+    </div>
+  </div>
+
+  <footer class="status-strip">
+    <span class="status-cell is-grow" id="st-doc">No document open</span>
+    <span class="status-cell" id="st-rgb">RGB: --</span>
+    <span class="status-cell" id="st-dims">--</span>
+    <span class="status-cell" id="st-zoom">100%</span>
+    <span class="status-cell" id="st-face">Face AI: --</span>
+    <span class="status-cell" id="st-time">0 ms</span>
+    <span class="status-cell" id="st-gpu">GPU: Checking...</span>
+  </footer>
+
+  <div class="modal-backdrop" id="export-modal">
+    <div class="wf-dialog">
+      <div class="wf-dialog-title">
+        <span>Export Full Resolution</span>
+        <button type="button" class="wf-btn" id="btn-export-x" style="height:20px;padding:0 6px;">X</button>
+      </div>
+      <div class="wf-dialog-body">
+        <label class="wf-field">
+          <span>File Format</span>
+          <select id="exp-format" class="wf-select">
+            <option value="jpeg">JPEG (.jpg) — High Quality</option>
+            <option value="png">PNG (.png) — Lossless</option>
+            <option value="webp">WebP (.webp) — Modern Web</option>
+            <option value="tiff">TIFF (.tif) — Print / Archival</option>
+          </select>
+        </label>
+        <div class="param-row">
+          <span class="param-label">Quality</span>
+          <input type="range" id="exp-quality" class="param-range" min="50" max="100" step="1" value="95" />
+          <input type="number" id="exp-quality-num" class="param-num" min="50" max="100" value="95" />
+        </div>
+        <label class="wf-field">
+          <span>Resize Preset</span>
+          <select id="exp-resize" class="wf-select">
+            <option value="original">Original Full Resolution</option>
+            <option value="4k">4K UHD (3840px long edge)</option>
+            <option value="web_2048">Web HD (2048px long edge)</option>
+            <option value="social_1080">Instagram / Social (1080px)</option>
+          </select>
+        </label>
+        <label class="wf-field">
+          <span>Watermark</span>
+          <select id="exp-wm-type" class="wf-select">
+            <option value="none">None</option>
+            <option value="logo">Oblique Logo (White)</option>
+            <option value="text">Custom Text</option>
+          </select>
+        </label>
+        <div class="inline-row">
+          <input type="text" id="exp-wm-text" class="wf-input" value="OBLIQUE" placeholder="Watermark text..." />
+          <select id="exp-wm-pos" class="wf-select">
+            <option value="bottom_right">Bottom Right</option>
+            <option value="bottom_left">Bottom Left</option>
+            <option value="top_right">Top Right</option>
+            <option value="top_left">Top Left</option>
+            <option value="center">Center</option>
+          </select>
+        </div>
+        <div class="param-row">
+          <span class="param-label">WM Opacity</span>
+          <input type="range" id="exp-wm-opacity" class="param-range" min="10" max="100" step="5" value="55" />
+          <input type="number" id="exp-wm-opacity-num" class="param-num" min="10" max="100" value="55" />
+        </div>
+        <label class="wf-check">
+          <input type="checkbox" id="exp-save-history" />
+          Save archive copy to data/results
+        </label>
+        <p class="wf-note" id="exp-status"></p>
+      </div>
+      <div class="wf-dialog-footer">
+        <button type="button" class="wf-btn" id="btn-export-cancel">Cancel</button>
+        <button type="button" class="wf-btn wf-btn-primary" id="btn-export-go">Export...</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="batch-modal">
+    <div class="wf-dialog" style="width:440px;">
+      <div class="wf-dialog-title">
+        <span>Oblique Batch Processor</span>
+        <button type="button" class="wf-btn" id="btn-batch-x" style="height:20px;padding:0 6px;">X</button>
+      </div>
+      <div class="wf-dialog-body">
+        <p class="wf-note">Applies the current active edit stack / preset to all selected images and saves full-res outputs into <code>data/results/batch_*</code>.</p>
+        <label class="wf-field">
+          <span>Option 1: Local Folder Path</span>
+          <input type="text" id="batch-folder" class="wf-input" placeholder="e.g. C:\Users\sedki\Desktop\DSLR\data\training" />
+        </label>
+        <label class="wf-field">
+          <span>Option 2: Select Multiple Files</span>
+          <input type="file" id="batch-files" accept="image/*" multiple />
+        </label>
+        <div class="inline-row">
+          <select id="batch-format" class="wf-select">
+            <option value="jpeg">JPEG</option>
+            <option value="png">PNG</option>
+            <option value="webp">WebP</option>
+            <option value="tiff">TIFF</option>
+          </select>
+          <span class="ts-label">Quality:</span>
+          <input type="number" id="batch-quality" class="param-num" min="50" max="100" value="95" />
+        </div>
+        <div class="wf-progress"><div class="wf-progress-fill" id="batch-progress-fill"></div></div>
+        <div class="batch-log" id="batch-log">Ready.</div>
+      </div>
+      <div class="wf-dialog-footer">
+        <button type="button" class="wf-btn" id="btn-batch-cancel">Close</button>
+        <button type="button" class="wf-btn wf-btn-primary" id="btn-batch-run">Run Batch</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="shortcuts-modal">
+    <div class="wf-dialog" style="width:380px;">
+      <div class="wf-dialog-title">
+        <span>Oblique Keyboard Shortcuts</span>
+        <button type="button" class="wf-btn" id="btn-shortcuts-x" style="height:20px;padding:0 6px;">X</button>
+      </div>
+      <div class="wf-dialog-body">
+        <table class="shortcuts-table">
+          <tbody>
+            <tr><td>Ctrl + O</td><td>Open Image / Camera RAW</td></tr>
+            <tr><td>Ctrl + S</td><td>Export Full Resolution</td></tr>
+            <tr><td>Ctrl + Z / Y</td><td>Undo / Redo</td></tr>
+            <tr><td>Ctrl + U</td><td>Smart Auto-Develop</td></tr>
+            <tr><td>Ctrl + R</td><td>Reset All Adjustments</td></tr>
+            <tr><td>Space (Hold)</td><td>Full-Frame Before View</td></tr>
+            <tr><td>\</td><td>Toggle Split Compare</td></tr>
+            <tr><td>Y</td><td>Toggle 2-Up Side-by-Side</td></tr>
+            <tr><td>J</td><td>Toggle Clipping Warning</td></tr>
+            <tr><td>O</td><td>Toggle Ruby-Lith Mask Overlay</td></tr>
+            <tr><td>C</td><td>Interactive Crop Tool</td></tr>
+            <tr><td>W</td><td>White Balance Eyedropper</td></tr>
+            <tr><td>H / [ / ]</td><td>Spot Healing Brush &amp; Size</td></tr>
+            <tr><td>0 / 1 / + / -</td><td>Fit / 100% / Zoom In / Out</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="wf-dialog-footer">
+        <button type="button" class="wf-btn wf-btn-primary" id="btn-shortcuts-ok">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ctx-menu" id="canvas-ctx-menu">
+    <button type="button" class="menu-action" data-ctx="save-png">Save as PNG (Lossless / Transparent)...</button>
+    <button type="button" class="menu-action" data-ctx="save-jpeg">Save as JPEG (High Quality)...</button>
+    <button type="button" class="menu-action" data-ctx="save-webp">Save as WebP...</button>
+    <button type="button" class="menu-action" data-ctx="save-tiff">Save as TIFF (Archival)...</button>
+    <div class="menu-sep"></div>
+    <button type="button" class="menu-action" data-ctx="export-dialog">Export Options... <span class="menu-shortcut">Ctrl+S</span></button>
+    <div class="menu-sep"></div>
+    <button type="button" class="menu-action" data-ctx="ai-enhance">Enhance Photo (AI) <span class="menu-shortcut">Ctrl+U</span></button>
+    <button type="button" class="menu-action" data-ctx="toggle-bg">Remove / Restore Background</button>
+    <button type="button" class="menu-action" data-ctx="toggle-split">Toggle Split Compare <span class="menu-shortcut">\</span></button>
+    <div class="menu-sep"></div>
+    <button type="button" class="menu-action" data-ctx="zoom-fit">Zoom to Fit <span class="menu-shortcut">0</span></button>
+    <button type="button" class="menu-action" data-ctx="zoom-100">Actual Pixels (100%) <span class="menu-shortcut">1</span></button>
+    <div class="menu-sep"></div>
+    <button type="button" class="menu-action" data-ctx="copy-settings">Copy Edit Settings</button>
+    <button type="button" class="menu-action" data-ctx="reset-all">Reset All Adjustments</button>
+  </div>
+
+  <script src="/assets/studio.js"></script>
+</body>
+</html>
