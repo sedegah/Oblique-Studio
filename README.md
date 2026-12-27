@@ -32,7 +32,7 @@ Oblique took about **16 weeks** to design, build, and refine. Every part of it w
 
 ## How to Install
 
-1. Open **ObliqueSetup** (the installer file you were given).
+1. Open **ObliqueSetup** .
 2. Follow the steps on the screen. Just click **Next** a few times and then **Install**.
 3. If you already have an older version of Oblique, the new version installs right on top of it. Your saved looks and settings stay safe.
 4. When it finishes, open **Oblique** from your **Start Menu** or the shortcut on your **Desktop**.
