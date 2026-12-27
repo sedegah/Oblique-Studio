@@ -158,6 +158,8 @@ a {
   border: 2px solid var(--ink);
   transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .btn:hover {
@@ -166,7 +168,20 @@ a {
 }
 
 .btn:active {
-  transform: translateY(0);
+  transform: translateY(0) scale(0.97);
+}
+
+.btn.is-downloading svg,
+.mobile-download.is-downloading svg {
+  display: none;
+}
+
+.btn.is-downloading::before,
+.mobile-download.is-downloading::before {
+  content: "✓";
+  display: inline-block;
+  font: 700 1em/1 "SG", sans-serif;
+  transform: translateY(-0.04em);
 }
 
 .btn-outline {
@@ -192,7 +207,10 @@ a {
   font-size: min(26.5vw, 25svh);
   line-height: 0.8;
   letter-spacing: -0.06em;
-  background: url("./assets/images/hero-clear.jpg") center 58% / cover no-repeat;
+  background-image: url("./assets/images/hero-clear.jpg");
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: calc(50% + var(--hero-x, 0px)) calc(58% + var(--hero-y, 0px));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -226,7 +244,7 @@ a {
 /* SECTION 1: STICKY OBLIQUE SCROLL DEVELOP */
 .dev {
   height: 240svh;
-  --x: 75;
+  --x: 92;
   position: relative;
 }
 
@@ -319,6 +337,23 @@ a {
   border-radius: 999px;
   font: 600 14.5px/1 "SG", sans-serif;
   white-space: nowrap;
+  transition: opacity 0.3s ease, translate 0.3s ease;
+}
+
+.scrub-hint::after {
+  content: " ↔";
+  display: inline-block;
+  animation: scrub-nudge 1.8s ease-in-out infinite;
+}
+
+.dev.is-used .scrub-hint {
+  opacity: 0;
+  translate: 0 6px;
+}
+
+@keyframes scrub-nudge {
+  0%, 100% { translate: 0 0; opacity: 0.65; }
+  50% { translate: 4px 0; opacity: 1; }
 }
 
 /* SECTION 2: INSIDE OBLIQUE (100svh 2-column split) */
@@ -543,6 +578,7 @@ a {
   display: grid;
   width: min(38vw, 48svh, 390px);
   cursor: pointer;
+  touch-action: pan-y;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -596,6 +632,21 @@ a {
 .stack .fly {
   translate: 132% -8%;
   rotate: 22deg;
+}
+
+.stack .fly-left {
+  translate: -132% -8%;
+  rotate: -22deg;
+}
+
+.stack figure.settle {
+  animation: stack-settle 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes stack-settle {
+  0% { translate: 0 18px; rotate: calc(var(--r) - 4deg); }
+  55% { translate: 0 -3px; rotate: calc(var(--r) + 1.2deg); }
+  100% { translate: 0 0; rotate: var(--r); }
 }
 
 /* SECTION 4: ZERO PHOTOS UPLOADED (100svh centered) */
@@ -856,6 +907,66 @@ footer,
   transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease, fill 0.35s ease;
 }
 
+/* Scroll-in reveals: JS only hides items that start below the fold, so the
+   page remains fully readable if scripting is unavailable. */
+[data-reveal].will-reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+}
+
+[data-reveal].will-reveal.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Circular colour reveal for the hidden third-click theme. */
+::view-transition-old(root) {
+  animation: none;
+}
+
+::view-transition-new(root) {
+  animation: theme-reveal 0.64s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes theme-reveal {
+  from { clip-path: circle(0 at var(--theme-x, 50%) var(--theme-y, 50%)); }
+  to { clip-path: circle(150vmax at var(--theme-x, 50%) var(--theme-y, 50%)); }
+}
+
+.mobile-download {
+  display: none;
+}
+
+.not-found {
+  min-height: 100svh;
+  background: var(--purple);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 32px 20px;
+  text-align: center;
+}
+
+.not-found .sec-kicker {
+  margin-bottom: 0;
+}
+
+.not-found h1 {
+  font-size: clamp(48px, 9vw, 120px);
+}
+
+.not-found .sec-lead {
+  color: var(--ink);
+  opacity: 0.82;
+  margin-top: 0;
+}
+
 /* Responsive fallback for narrow phone viewports */
 @media (max-width: 899px) {
   .hero,
@@ -881,9 +992,6 @@ footer,
   .scroll-cue {
     font-size: clamp(15px, 4.2vw, 18px);
   }
-  .dev .scrub-hint {
-    display: none;
-  }
   .stick .corner-pill {
     top: 14px;
     padding: 7px 14px;
@@ -899,6 +1007,13 @@ footer,
     left: 20px;
     right: 20px;
     bottom: 24px;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .scrub-hint {
+    padding: 8px 13px;
+    font-size: 13px;
   }
   .stick h2 {
     font-size: clamp(48px, 16vw, 90px);
@@ -1043,6 +1158,45 @@ footer,
   .topbar .nav-group {
     display: none;
   }
+  .mobile-download {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 52px;
+    padding: 14px 20px;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--paper);
+    font: 700 16px/1 "SG", sans-serif;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.38);
+    opacity: 0;
+    translate: 0 18px;
+    pointer-events: none;
+    transition:
+      opacity 0.28s ease,
+      translate 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 0.35s ease,
+      color 0.35s ease;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .mobile-download.is-visible {
+    opacity: 1;
+    translate: 0 0;
+    pointer-events: auto;
+  }
+  .mobile-download:active {
+    scale: 0.97;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1063,7 +1217,21 @@ footer,
   .step-card,
   .req-banner,
   .brand-mark,
-  .brand-mark svg path {
+  .brand-mark svg path,
+  .mobile-download {
     transition: none;
+  }
+  [data-reveal].will-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .scrub-hint::after,
+  .stack figure.settle {
+    animation: none;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
   }
 }
