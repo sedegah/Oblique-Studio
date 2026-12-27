@@ -5,7 +5,7 @@
 <h1 align="center">Oblique</h1>
 
 <p align="center">
-  <strong>Make your photos clearer, brighter, and more beautiful — in one click, right on your PC.</strong>
+  <strong>Make your photos clearer, brighter, and more beautiful - in one click, right on your PC.</strong>
 </p>
 
 <p align="center">
