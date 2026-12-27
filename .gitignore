@@ -1,5 +1,6 @@
 .venv/
 .venv-build/
+.wrangler/
 build/
 dist/
 installer/

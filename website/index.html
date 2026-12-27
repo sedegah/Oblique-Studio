@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Oblique - Photo Editor for Windows</title>
+  <meta name="description" content="Make your photos clearer and more beautiful with one click, right on your Windows PC. Zero cloud uploads." />
+  <meta name="theme-color" content="#6c5bff" id="site-theme-color" />
+  <link rel="icon" id="site-favicon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+
+  <header class="hero vp-section">
+    <nav class="topbar" aria-label="Main navigation">
+      <a class="brand-lockup" href="#">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 200 200">
+            <path fill="#ffffff" transform="translate(-.2 -11.66)" d="M60 169.3A80 80 0 0 1 140 30.7L120 65.4A40 40 0 0 0 80 134.6Z"/>
+            <path fill="#6c5bff" transform="translate(.2 11.66)" d="M140 30.7A80 80 0 0 1 60 169.3L80 134.6A40 40 0 0 0 120 65.4Z"/>
+          </svg>
+        </span>
+        <span>oblique</span>
+      </a>
+
+      <div class="nav-group">
+        <a class="btn" href="https://github.com/sedegah/Oblique/releases/latest/download/ObliqueSetup.exe">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Download for Windows</span>
+        </a>
+      </div>
+    </nav>
+
+    <div class="hero-word-wrap">
+      <h1>oblique</h1>
+    </div>
+
+    <div class="hero-foot">
+      <p class="hero-pitch">Make your photos clearer and more beautiful with one click, right on your PC.</p>
+      <span class="scroll-cue" aria-hidden="true">Scroll ↓</span>
+    </div>
+  </header>
+
+  <section class="dev" id="develop" aria-label="Before and after comparison">
+    <div class="stick">
+      <img src="./assets/images/develop-before.jpg" alt="Original autumn mountain road photo before Oblique" />
+      <img class="after" src="./assets/images/develop-after.jpg" alt="The same autumn mountain road photo after one-click develop in Oblique" />
+      <i class="slash-line" aria-hidden="true"></i>
+      <b class="corner-pill l">Before</b>
+      <b class="corner-pill r">After</b>
+      <div class="stick-caption">
+        <h2>Scroll to<br />develop.</h2>
+        <span class="scrub-hint">Scroll or drag across photo</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="studio-sec vp-section" id="studio">
+    <div class="container studio-split">
+      <div class="studio-copy">
+        <div>
+          <span class="sec-kicker">Inside Oblique</span>
+          <h2>One click.<br />Full control.</h2>
+          <p class="sec-lead">
+            Drop in any photo and watch it become sharper, clearer, and richer automatically. When you want to fine-tune, every tool is right there.
+          </p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feat-box">
+            <span class="feat-num">01 / CLARITY</span>
+            <h3>One-click polish</h3>
+            <p>Sharper faces, eyes, hair, and details while staying natural.</p>
+          </article>
+
+          <article class="feat-box">
+            <span class="feat-num">02 / CUTOUTS</span>
+            <h3>Remove backgrounds</h3>
+            <p>One-click see-through PNGs or clean studio backdrops.</p>
+          </article>
+
+          <article class="feat-box">
+            <span class="feat-num">03 / CAMERA</span>
+            <h3>Camera files ready</h3>
+            <p>Opens Canon, Sony, Nikon, and Fujifilm photos directly.</p>
+          </article>
+
+          <article class="feat-box">
+            <span class="feat-num">04 / FAST SAVE</span>
+            <h3>Right-click save</h3>
+            <p>Save PNG, JPEG, WebP, or TIFF straight to Pictures\Oblique.</p>
+          </article>
+        </div>
+      </div>
+
+      <div class="showcase-card">
+        <div class="showcase-tabs">
+          <div class="tab-group" role="tablist" aria-label="App views">
+            <button type="button" class="view-tab is-active" data-view="compare">One-Click Polish</button>
+            <button type="button" class="view-tab" data-view="editor">Editing Studio</button>
+          </div>
+          <span class="showcase-caption" id="showcase-caption">
+            Compare before and after side by side.
+          </span>
+        </div>
+
+        <div class="showcase-frame">
+          <img class="is-active" data-view="compare" src="./assets/images/app-before-after.png" alt="Oblique side-by-side before and after face polish screen" loading="lazy" />
+          <img data-view="editor" src="./assets/images/app-editor.png" alt="Oblique desktop photo editing workspace with presets and sliders" loading="lazy" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="looks vp-section" id="looks">
+    <div class="container looks-split">
+      <div class="looks-copy">
+        <h2>Flip the<br />mood.</h2>
+        <p class="looks-note">Tap the print. One photo, five ready-made looks.</p>
+
+        <div class="look-pills" aria-label="Jump to a look">
+          <button type="button" class="look-pill is-active" data-look="Portrait">Oblique Portrait</button>
+          <button type="button" class="look-pill" data-look="Studio">Oblique Studio</button>
+          <button type="button" class="look-pill" data-look="Editorial">Oblique Editorial</button>
+          <button type="button" class="look-pill" data-look="Cinema">Oblique Cinema</button>
+          <button type="button" class="look-pill" data-look="Night">Oblique Night</button>
+        </div>
+      </div>
+
+      <div class="looks-stage">
+        <button class="stack" type="button" aria-label="Show the next ready-made look">
+          <figure data-look="Portrait">
+            <img src="./assets/images/look-portrait.jpg" alt="Portrait with the Oblique Portrait look" />
+            <figcaption>Portrait <span>01 / 05</span></figcaption>
+          </figure>
+          <figure data-look="Studio">
+            <img src="./assets/images/look-studio.jpg" alt="Portrait with the Oblique Studio look" />
+            <figcaption>Studio <span>02 / 05</span></figcaption>
+          </figure>
+          <figure data-look="Editorial">
+            <img src="./assets/images/look-editorial.jpg" alt="Portrait with the Oblique Editorial look" />
+            <figcaption>Editorial <span>03 / 05</span></figcaption>
+          </figure>
+          <figure data-look="Cinema">
+            <img src="./assets/images/look-cinema.jpg" alt="Portrait with the Oblique Cinema look" />
+            <figcaption>Cinema <span>04 / 05</span></figcaption>
+          </figure>
+          <figure data-look="Night">
+            <img src="./assets/images/look-night.jpg" alt="Portrait with the Oblique Night look" />
+            <figcaption>Night <span>05 / 05</span></figcaption>
+          </figure>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="zero vp-section" id="privacy">
+    <b>0</b>
+    <p>photos uploaded. Everything happens on your PC.</p>
+    <div class="zero-badges">
+      <span class="zero-badge">100% Offline</span>
+      <span class="zero-badge">No Cloud Account</span>
+      <span class="zero-badge">No Monthly Subscription</span>
+    </div>
+  </section>
+
+  <section class="reel-sec vp-section" aria-label="Photos edited in Oblique">
+    <div class="reel-head">
+      <span class="sec-kicker">Gallery</span>
+      <h3>Edited in Oblique</h3>
+    </div>
+    <div class="reel">
+      <img src="./assets/images/reel-1.jpg" alt="City skyline at dusk edited in Oblique" loading="lazy" />
+      <img src="./assets/images/reel-2.jpg" alt="Landscape photo edited in Oblique" loading="lazy" />
+      <img src="./assets/images/reel-3.jpg" alt="Portrait photo edited in Oblique" loading="lazy" />
+      <img src="./assets/images/reel-4.jpg" alt="Street scene edited in Oblique" loading="lazy" />
+    </div>
+  </section>
+
+  <section class="install-sec vp-section" id="install">
+    <div class="container install-inner">
+      <div class="sec-head">
+        <div>
+          <span class="sec-kicker">Easy Setup</span>
+          <h2>Ready in<br />a minute.</h2>
+        </div>
+        <p class="sec-lead">
+          Everything Oblique needs is packed inside one Windows installer. Nothing extra to set up or configure.
+        </p>
+      </div>
+
+      <div class="install-grid">
+        <div class="step-card">
+          <span class="step-tag">1</span>
+          <h3>Download ObliqueSetup</h3>
+          <p>Grab the standalone Windows installer below and open ObliqueSetup.exe.</p>
+        </div>
+
+        <div class="step-card">
+          <span class="step-tag">2</span>
+          <h3>Click Next &amp; Install</h3>
+          <p>Follow the setup wizard. Older versions update cleanly in place and keep your saved looks.</p>
+        </div>
+
+        <div class="step-card">
+          <span class="step-tag">3</span>
+          <h3>Drop in a photo</h3>
+          <p>Open Oblique from your Desktop or Start Menu, click Upload &amp; Enhance, and watch your photo come alive.</p>
+        </div>
+      </div>
+
+      <div class="req-banner">
+        <div>
+          <strong>System Requirements</strong>
+          <span>Windows 10 or Windows 11 (64-bit) · 8 GB RAM recommended · Graphics card with 2+ GB of video memory (VRAM) required to run the full system.</span>
+        </div>
+        <span class="req-pill">2+ GB GPU VRAM Required</span>
+      </div>
+    </div>
+  </section>
+
+  <footer class="vp-section">
+    <div class="footer-center">
+      <h2>Cut the<br />dull.</h2>
+
+      <div class="footer-actions">
+        <a class="btn btn-xl" href="https://github.com/sedegah/Oblique/releases/latest/download/ObliqueSetup.exe">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Download ObliqueSetup.exe</span>
+        </a>
+        <a class="btn btn-outline btn-xl" href="https://github.com/sedegah/Oblique/releases/latest" target="_blank" rel="noopener">
+          View Release Notes
+        </a>
+      </div>
+
+      <p class="footer-meta">Free for Windows 10 and 11 · v1.0.0 Standalone Installer (437 MB)</p>
+    </div>
+
+    <div class="footer-bottom">
+      <span>Oblique</span>
+      <a href="https://github.com/sedegah/Oblique" target="_blank" rel="noopener">github.com/sedegah/Oblique</a>
+    </div>
+  </footer>
+
+  <script src="./script.js"></script>
+</body>
+</html>
