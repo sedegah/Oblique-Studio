@@ -84,43 +84,6 @@ Every photo you save is placed neatly in your **Pictures** folder, inside a fold
 
 ---
 
-## Run From Source
-
-The Python entry points live in `src/`:
-
-- `src/server.py` — FastAPI backend
-- `src/oblique_desktop.py` — native desktop launcher
-- `src/train.py` — ObliqueNet training entry point
-- `src/requirements.txt` — Python dependencies
-
-From the project root:
-
-```powershell
-cd C:\Users\sedki\Desktop\Oblique
-
-# Optional: install dependencies into the project environment
-.\.venv\Scripts\python.exe -m pip install -r src\requirements.txt
-
-# Run the backend (port 8000)
-.\.venv\Scripts\python.exe src\server.py
-# or: .\.venv\Scripts\python.exe -m uvicorn src.server:app --host 127.0.0.1 --port 8000
-
-# Run the desktop launcher from source
-.\.venv\Scripts\python.exe src\oblique_desktop.py
-
-# Show training options
-.\.venv\Scripts\python.exe src\train.py --help
-
-# Rebuild the packaged app / installer
-.\scripts\build_oblique.ps1 -SkipVenvSetup
-```
-
-All three Python entry points add the project root to `sys.path` themselves,
-so they can also be launched from another folder by using their full path.
-Data, web assets, weights, and presets still resolve against the project root.
-
----
-
 ## Need Help?
 
 - **Photo will not open?** Make sure it is a common photo file such as JPG, PNG, WebP, TIFF, or a camera RAW file.
