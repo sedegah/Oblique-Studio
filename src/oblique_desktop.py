@@ -12,12 +12,21 @@ from pathlib import Path
 
 import uvicorn
 
-from server import app
+_PROJECT_ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
+_SRC_DIR = Path(__file__).resolve().parent
+for _path in (_PROJECT_ROOT, _SRC_DIR):
+    if str(_path) not in sys.path:
+        sys.path.insert(0, str(_path))
+
+try:
+    from .server import app
+except ImportError:
+    from server import app
 
 def _data_dir() -> Path:
     if getattr(sys, "frozen", False):
         return Path(sys.executable).resolve().parent / "data"
-    return Path(__file__).resolve().parent / "data"
+    return Path(__file__).resolve().parent.parent / "data"
 
 def _log_path() -> Path:
     log_dir = _data_dir() / "logs"

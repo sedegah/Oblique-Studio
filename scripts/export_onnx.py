@@ -91,7 +91,7 @@ def _export_codeformer(fp16: bool, fixed_w: float) -> None:
 
 def _export_oblique_net(fp16: bool) -> None:
     if not OBLIQUE_CHECKPOINT.exists():
-        print("[SKIP] ObliqueNet checkpoint not found (train with train.py first if desired).")
+        print("[SKIP] ObliqueNet checkpoint not found (train with src/train.py first if desired).")
         return
     print(f"[3/3] Exporting ObliqueNet (fp16={fp16})...")
     ckpt = torch.load(OBLIQUE_CHECKPOINT, map_location="cpu", weights_only=True)

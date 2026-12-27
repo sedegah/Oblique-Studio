@@ -43,7 +43,9 @@ Write-Host "[2/4] Compiling dist\cuda\Oblique\Oblique.exe (PyTorch + CUDA)..." -
     --hidden-import uvicorn.protocols.http.h11_impl `
     --hidden-import h11 `
     --hidden-import uvicorn.lifespan.on `
-    oblique_desktop.py
+    --paths "$Root" `
+    --paths "$Root\src" `
+    "src\oblique_desktop.py"
 
 if ($LASTEXITCODE -ne 0) {
     throw "PyInstaller CUDA build failed with exit code $LASTEXITCODE"

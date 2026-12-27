@@ -1811,6 +1811,6 @@
       : "Weights present in weights/; install PyTorch CUDA to enable Real-ESRGAN super-resolution.";
     $("ai-ckpt-note").textContent = s.checkpoint_ready
       ? `Active: weights/oblique_best.pt (epoch ${s.checkpoint_meta?.epoch ?? "?"}).`
-      : "No trained ObliqueNet checkpoint yet. Train with train.py to unlock Neural/Hybrid mode.";
+      : "No trained ObliqueNet checkpoint yet. Train with src/train.py to unlock Neural/Hybrid mode.";
   }).catch(() => {});
 })();

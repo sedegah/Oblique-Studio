@@ -41,7 +41,9 @@ Write-Host "[3/4] Compiling dist\Oblique\Oblique.exe (--onedir)..." -ForegroundC
     --hidden-import uvicorn.protocols.http.h11_impl `
     --hidden-import h11 `
     --hidden-import uvicorn.lifespan.on `
-    oblique_desktop.py
+    --paths "$Root" `
+    --paths "$Root\src" `
+    "src\oblique_desktop.py"
 if ($LASTEXITCODE -ne 0) {
     throw "PyInstaller build failed with exit code $LASTEXITCODE"
 }

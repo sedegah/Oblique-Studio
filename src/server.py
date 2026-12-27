@@ -4,6 +4,7 @@ import base64
 import io
 import json
 import re
+import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -39,6 +40,10 @@ class JSONResponse(_BaseJSONResponse):
         ).encode("utf-8")
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
 
 from app.config import (
     EXPORT_DIR,
@@ -765,3 +770,9 @@ async def enhance_endpoint(
             "X-Image-Size": f"{enhanced.image.width}x{enhanced.image.height}",
         },
     )
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=8000, log_level="info")

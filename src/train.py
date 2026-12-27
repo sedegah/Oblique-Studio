@@ -3,12 +3,17 @@ from __future__ import annotations
 import argparse
 import math
 import random
+import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageFilter
 import torch
 from torch.utils.data import DataLoader, Dataset
+
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
 
 from app.config import IMAGE_EXTS, OBLIQUE_CHECKPOINT, PREVIEWS_DIR, TRAINING_DIR
 from app.oblique_net import ObliqueNet

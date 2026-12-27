@@ -231,7 +231,7 @@ class ObliquePipeline:
         if model is None or torch is None or enhance_tensor_tiled is None:
             raise RuntimeError(
                 f"No trained ObliqueNet checkpoint found at {OBLIQUE_CHECKPOINT.relative_to(ROOT)}. "
-                "Train with train.py first, or switch to Parametric / Hybrid."
+                "Train with src/train.py first, or switch to Parametric / Hybrid."
             )
         dev = self.device()
         arr = np.asarray(img.convert("RGB"), dtype=np.float32) / 255.0
@@ -279,7 +279,7 @@ class ObliquePipeline:
             if not has_ckpt:
                 raise RuntimeError(
                     "No trained checkpoint found at weights/oblique_best.pt. "
-                    "Train with train.py first, or switch AI Engine to Parametric / Hybrid."
+                    "Train with src/train.py first, or switch AI Engine to Parametric / Hybrid."
                 )
             clarity_s = float(np.clip((params.clarity + 100.0) / 200.0, 0.2, 1.0))
             night_s = float(np.clip(params.lowlight_lift / 100.0, 0.1, 1.0))
@@ -390,7 +390,7 @@ class ObliquePipeline:
             if not has_ckpt:
                 raise RuntimeError(
                     "No trained checkpoint found at weights/oblique_best.pt. "
-                    "Train with train.py first, or switch to Instant / Hybrid."
+                    "Train with src/train.py first, or switch to Instant / Hybrid."
                 )
             out = self._run_oblique_net(image, opts.clarity_strength, opts.lowlight_strength)
         elif engine == "hybrid" and has_ckpt:
