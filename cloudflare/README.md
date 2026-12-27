@@ -1,9 +1,6 @@
 # Oblique landing page on Cloudflare Workers
 
-Live sites:
-
-- https://oblique-studio.sedegahkimathi.workers.dev
-- https://oblique.sedegahkimathi.workers.dev
+Live site: https://oblique.sedegahkimathi.workers.dev
 
 The static landing page lives in `website/`. `cloudflare/landing-worker.js`
 serves those assets and adds the HTTPS redirect and security headers.
@@ -18,12 +15,19 @@ and structured `SoftwareApplication` microdata.
 From the project root, with Wrangler logged in:
 
 ```powershell
-wrangler deploy -c cloudflare/wrangler.oblique-studio.jsonc --message "Deploy landing page"
-wrangler deploy -c cloudflare/wrangler.oblique.jsonc --message "Update Oblique worker"
+wrangler deploy -c cloudflare/wrangler.oblique.jsonc --message "Deploy landing page"
 ```
 
-The first config deploys the `oblique-studio` Worker; the second keeps the
-original `oblique` Worker in sync.
+## Direct installer downloads
+
+Versioned installer links are handled by the same Worker and return HTTP 200
+without redirecting the visitor:
+
+- `https://oblique.sedegahkimathi.workers.dev/downloads/ObliqueSetup-v1.0.0.exe`
+
+The Worker follows the GitHub release redirect internally and streams the
+installer with a download filename. Add another entry to `INSTALLER_ROUTES`
+when a new release is published.
 
 ## Security
 
@@ -39,5 +43,5 @@ original `oblique` Worker in sync.
 
 `oblique.studio` is not attached: it is not in this Cloudflare account's zone
 list and currently serves a separate old React app. Add the domain to this
-Cloudflare account first, then attach it to the `oblique-studio` Worker as a
-custom domain.
+Cloudflare account first, then attach it to the `oblique` Worker as a custom
+domain.

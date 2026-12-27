@@ -54,17 +54,12 @@ function secure(response) {
   });
 }
 
-// Versioned installer downloads. R2 objects are served directly from this
-// Worker so visitors never receive a redirect to a temporary signed URL.
-// The v1.0.0 entry can also be streamed from the official GitHub release.
-const DOWNLOAD_ROUTES = {
-  "/downloads/ObliqueSetup-v1.0.0.exe": {
-    key: "ObliqueSetup-v1.0.0.exe",
-    upstream: "https://github.com/sedegah/Oblique/releases/download/v1.0.0/ObliqueSetup.exe",
-  },
-  "/downloads/ObliqueSetup-v1.1.0.exe": {
-    key: "ObliqueSetup-v1.1.0.exe",
-  },
+// Versioned installer downloads. The Worker follows GitHub's redirect
+// internally and returns the installer with a direct 200 response, so the
+// public link never redirects to a temporary signed URL.
+const INSTALLER_ROUTES = {
+  "/downloads/ObliqueSetup-v1.0.0.exe":
+    "https://github.com/sedegah/Oblique/releases/download/v1.0.0/ObliqueSetup.exe",
 };
 
 function installerHeaders() {
@@ -73,23 +68,6 @@ function installerHeaders() {
     "Content-Disposition": 'attachment; filename="ObliqueSetup.exe"',
     "Cache-Control": "public, max-age=31536000, immutable",
   };
-}
-
-async function downloadFromR2(request, env, route) {
-  if (!env.DOWNLOADS) return null;
-  const headers = new Headers(installerHeaders());
-  if (request.method === "HEAD") {
-    const object = await env.DOWNLOADS.head(route.key);
-    if (!object) return null;
-    headers.set("Content-Length", String(object.size));
-    headers.set("ETag", object.httpEtag);
-    return new Response(null, { status: 200, headers });
-  }
-  const object = await env.DOWNLOADS.get(route.key);
-  if (!object) return null;
-  headers.set("Content-Length", String(object.size));
-  headers.set("ETag", object.httpEtag);
-  return new Response(object.body, { status: 200, headers });
 }
 
 async function downloadFromUpstream(request, upstream) {
@@ -141,23 +119,8 @@ export default {
       );
     }
 
-    const download = DOWNLOAD_ROUTES[url.pathname];
-    if (download) {
-      let response = await downloadFromR2(request, env, download);
-      if (!response && download.upstream) {
-        response = await downloadFromUpstream(request, download.upstream);
-      }
-      if (response) return secure(response);
-      return secure(
-        new Response("This installer is being published. Please try again shortly.", {
-          status: 503,
-          headers: {
-            "Content-Type": "text/plain; charset=utf-8",
-            "Cache-Control": "no-store",
-          },
-        })
-      );
-    }
+    const installerUrl = INSTALLER_ROUTES[url.pathname];
+    if (installerUrl) return secure(await downloadFromUpstream(request, installerUrl));
 
     return secure(await env.ASSETS.fetch(request));
   },
