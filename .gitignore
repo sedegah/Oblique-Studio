@@ -3,6 +3,7 @@
 build/
 dist/
 installer/
+web/
 *.exe
 *.bin
 *.msi
