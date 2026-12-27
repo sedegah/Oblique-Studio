@@ -11,7 +11,7 @@
 <p align="center">
   <img src="docs/screenshots/01-get-started.png" alt="Oblique start screen" width="860" />
   <br />
-  <em>The start screen — open a photo, polish one, or try a sample.</em>
+  <em>The start screen - open a photo, polish one, or try a sample.</em>
 </p>
 
 ---
@@ -39,7 +39,7 @@ We spent **16 weeks** designing and refining Oblique around one simple idea: gre
 <p align="center">
   <img src="docs/screenshots/03-before-after.png" alt="Before and after a photo is cleaned up in Oblique" width="860" />
   <br />
-  <em>See exactly what changed — side by side.</em>
+  <em>See exactly what changed - side by side.</em>
 </p>
 
 ### Save your finished photo
@@ -56,7 +56,7 @@ We spent **16 weeks** designing and refining Oblique around one simple idea: gre
 
 - **One-click photo polish**: Turn soft, dark, or everyday photos into clear, detailed pictures automatically. Faces, eyes, hair, and skin are carefully handled so they still look natural.
 - **Remove the background**: Cut out a person or object with one click. Keep it see-through, or place it on a clean white, black, or dark background.
-- **Ready-made looks**: Choose from *Oblique Studio*, *Oblique Night*, *Oblique Portrait*, *Oblique Editorial*, and *Oblique Cinema* — or save your own favorite look to use again.
+- **Ready-made looks**: Choose from *Oblique Studio*, *Oblique Night*, *Oblique Portrait*, *Oblique Editorial*, and *Oblique Cinema* - or save your own favorite look to use again.
 - **Easy adjustments**: Brighten a photo, calm bright spots, soften shadows, warm up the colors, add crispness, crop, straighten, flip, and fix small blemishes.
 - **Photos from your camera**: Open pictures straight from popular cameras, including Canon, Sony, Nikon, and Fujifilm, and let Oblique fix common lens quirks automatically.
 - **Before and after**: Drag the divider across your photo, or view the two versions side by side, to see what changed.

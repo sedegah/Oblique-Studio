@@ -115,7 +115,7 @@ def main() -> None:
         webview.create_window("Oblique", **window_args, **window_kwargs)
         webview.start()
     except ImportError:
-        print(f"pywebview not installed — opening Oblique in browser at {url}")
+        print(f"pywebview not installed - opening Oblique in browser at {url}")
         print("Tip: pip install pywebview for a standalone native Windows window.")
         webbrowser.open(url)
         server_thread.join()

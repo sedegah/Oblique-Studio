@@ -65,7 +65,7 @@ def main() -> int:
             print(f"[OK] {dest.name} ({dest.stat().st_size / 1e6:.2f} MB)")
             continue
         if dest.exists():
-            print(f"[WARN] {dest.name} appears incomplete/corrupted — re-downloading...")
+            print(f"[WARN] {dest.name} appears incomplete/corrupted - re-downloading...")
             dest.unlink()
         download_resumable(item["url"], dest)
         if not is_valid(dest, item["min_bytes"], item["is_zip"]):

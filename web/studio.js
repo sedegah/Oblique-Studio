@@ -672,7 +672,7 @@
     } else if (state.eyedropperMode) {
       before.classList.remove("is-visible");
       line.classList.remove("is-visible");
-      badge.textContent = "WHITE BALANCE EYEDROPPER — CLICK A NEUTRAL GRAY/WHITE AREA";
+      badge.textContent = "WHITE BALANCE EYEDROPPER - CLICK A NEUTRAL GRAY/WHITE AREA";
       badge.classList.add("is-visible");
     } else {
       before.classList.remove("is-visible");
@@ -720,7 +720,7 @@
     $("viewport").classList.toggle("is-healing", active);
     const badge = $("canvas-badge");
     if (active) {
-      badge.textContent = `SPOT HEALING BRUSH (RADIUS ${$("heal-size").value}px) — CLICK BLEMISH TO HEAL`;
+      badge.textContent = `SPOT HEALING BRUSH (RADIUS ${$("heal-size").value}px) - CLICK BLEMISH TO HEAL`;
       badge.classList.add("is-visible");
     } else {
       updateSplitUI();
@@ -1542,7 +1542,7 @@
     state.copiedParams = clone;
     $("btn-film-paste").disabled = false;
     $("mi-paste-settings").disabled = false;
-    $("st-doc").textContent = `${state.filename} — Edit settings copied`;
+    $("st-doc").textContent = `${state.filename} - Edit settings copied`;
   };
   const pasteSettings = () => {
     if (!state.docId || !state.copiedParams) return;
