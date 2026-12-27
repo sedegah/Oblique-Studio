@@ -425,42 +425,64 @@
     syncActiveLookPill();
   }
 
-  // 4. Download buttons: press feedback, a checkmark/"Opening..." state, and
-  // the mobile sticky download action after the hero has scrolled away.
-  const downloadLinks = [...document.querySelectorAll('a[href*="ObliqueSetup.exe"]')];
-  downloadLinks.forEach((link) => {
-    const label = link.querySelector("span");
-    if (!label) return;
-    let navTimer = 0;
-    let resetTimer = 0;
-    link.addEventListener("click", (event) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      if (link.classList.contains("is-downloading")) return;
-      const original = label.textContent;
-      link.dataset.originalLabel = original;
-      link.classList.add("is-downloading");
-      label.textContent = "Opening...";
-      window.clearTimeout(navTimer);
-      window.clearTimeout(resetTimer);
-      navTimer = window.setTimeout(() => {
-        window.location.href = link.href;
-      }, reduceMotion.matches ? 100 : 650);
-      resetTimer = window.setTimeout(() => {
-        if (!document.documentElement.contains(link)) return;
-        link.classList.remove("is-downloading");
-        label.textContent = link.dataset.originalLabel || original;
-      }, 2600);
+  // 4. Download chooser: every Download for Windows trigger opens a native
+  // dialog offering the EXE installer and the MSIX app package. The links
+  // keep direct download hrefs so they still work without JavaScript.
+  const downloadDialog = document.getElementById("download-dialog");
+  const downloadTriggers = [...document.querySelectorAll("[data-download-choice]")];
+  if (downloadDialog && downloadTriggers.length) {
+    let lastTrigger = null;
+
+    const closeDownloadDialog = () => {
+      if (typeof downloadDialog.close === "function") {
+        if (downloadDialog.open) downloadDialog.close();
+      } else {
+        downloadDialog.removeAttribute("open");
+        root.classList.remove("has-download-dialog");
+      }
+    };
+
+    downloadTriggers.forEach((trigger) => {
+      trigger.setAttribute("aria-haspopup", "dialog");
+      trigger.setAttribute("aria-controls", "download-dialog");
+      trigger.addEventListener("click", (event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        lastTrigger = trigger;
+        if (typeof downloadDialog.showModal === "function") {
+          if (!downloadDialog.open) downloadDialog.showModal();
+        } else {
+          downloadDialog.setAttribute("open", "");
+        }
+        root.classList.add("has-download-dialog");
+        downloadDialog.querySelector(".download-option")?.focus({ preventScroll: true });
+      });
     });
-  });
-  window.addEventListener("pageshow", () => {
-    downloadLinks.forEach((link) => {
-      if (!link.classList.contains("is-downloading")) return;
-      link.classList.remove("is-downloading");
-      const label = link.querySelector("span");
-      if (label && link.dataset.originalLabel) label.textContent = link.dataset.originalLabel;
+
+    downloadDialog.querySelectorAll("[data-download-close]").forEach((closeButton) => {
+      closeButton.addEventListener("click", closeDownloadDialog);
     });
-  });
+
+    downloadDialog.addEventListener("click", (event) => {
+      if (event.target === downloadDialog) closeDownloadDialog();
+    });
+
+    downloadDialog.addEventListener("close", () => {
+      root.classList.remove("has-download-dialog");
+      if (lastTrigger && document.contains(lastTrigger)) lastTrigger.focus({ preventScroll: true });
+    });
+
+    downloadDialog.querySelectorAll(".download-option").forEach((option) => {
+      option.addEventListener("click", () => {
+        // The response is an attachment, so the page stays put while the
+        // browser starts downloading. Tuck the chooser away after it begins.
+        window.setTimeout(() => {
+          if (downloadDialog.open) closeDownloadDialog();
+          else root.classList.remove("has-download-dialog");
+        }, reduceMotion.matches ? 0 : 240);
+      });
+    });
+  }
 
   const mobileDownload = document.getElementById("mobile-download");
   const mobileHero = document.querySelector(".hero");

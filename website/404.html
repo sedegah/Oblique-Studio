@@ -4,16 +4,86 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex" />
-  <title>Page not found - Oblique</title>
-  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
-  <link rel="stylesheet" href="/styles.css" />
+  <meta name="theme-color" content="#6c5bff" id="site-theme-color" />
+  <title>404 - Page Not Found - Oblique</title>
+  <link rel="icon" id="site-favicon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
+<body class="page-404">
+
+  <header class="legal-header">
+    <a class="brand-lockup" href="./">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 200 200">
+          <path fill="#ffffff" transform="translate(-.2 -11.66)" d="M60 169.3A80 80 0 0 1 140 30.7L120 65.4A40 40 0 0 0 80 134.6Z"/>
+          <path fill="#6c5bff" transform="translate(.2 11.66)" d="M140 30.7A80 80 0 0 1 60 169.3L80 134.6A40 40 0 0 0 120 65.4Z"/>
+        </svg>
+      </span>
+      <span>oblique</span>
+    </a>
+    <a class="btn legal-back" href="./">Back to home</a>
+  </header>
+
   <main class="not-found">
-    <span class="sec-kicker">404</span>
+    <span class="sec-kicker">Error 404</span>
+    <b class="nf-code" aria-hidden="true">404</b>
     <h1>This page took<br />a wrong turn.</h1>
-    <p class="sec-lead">The page you were looking for is not here. Head back to the Oblique home page.</p>
-    <a class="btn btn-xl" href="/">Back to Oblique</a>
+    <p class="sec-lead">The page you were looking for is not here. Head back to the Oblique home page or download the Windows app.</p>
+    <div class="nf-actions">
+      <a class="btn btn-purple btn-xl" href="./">Back to Oblique</a>
+      <a class="btn btn-dark-outline btn-xl" href="/downloads/ObliqueSetup-v1.0.0.exe" data-download-choice>Download for Windows</a>
+    </div>
   </main>
+
+  <div class="legal-footer" role="contentinfo">
+    <span>&copy; 2026 Oblique</span>
+    <nav aria-label="Legal and project links">
+      <a href="./">Home</a>
+      <a href="./privacy.html">Privacy Policy</a>
+      <a href="https://github.com/sedegah/Oblique" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+
+  <dialog class="download-dialog" id="download-dialog" aria-labelledby="download-dialog-title" aria-describedby="download-dialog-desc">
+    <div class="download-dialog-inner">
+      <div class="download-dialog-head">
+        <div>
+          <span class="download-dialog-kicker">Choose your installer</span>
+          <h2 id="download-dialog-title">Download Oblique for Windows</h2>
+          <p id="download-dialog-desc">Both options install the same Oblique Studio app. Choose the installer that works best for you.</p>
+        </div>
+        <button type="button" class="download-dialog-close" data-download-close aria-label="Close download options">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="download-options">
+        <a class="download-option" href="/downloads/ObliqueSetup-v1.0.0.exe" download>
+          <span class="download-option-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+          </span>
+          <span class="download-option-copy">
+            <span class="download-option-tag">Classic setup</span>
+            <span class="download-option-title">EXE installer</span>
+            <span class="download-option-text">A guided Windows setup that works on Windows 10 and Windows 11. Choose this if you are not sure which one to pick.</span>
+          </span>
+          <span class="download-option-action">Download .exe <span aria-hidden="true">↓</span></span>
+        </a>
+        <a class="download-option" href="/downloads/Oblique_1.1.0.0_x64.msix" download>
+          <span class="download-option-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5"/><path d="M12 22V12"/></svg>
+          </span>
+          <span class="download-option-copy">
+            <span class="download-option-tag">App package</span>
+            <span class="download-option-title">MSIX package</span>
+            <span class="download-option-text">The MSIX app package for Windows 10 and Windows 11. A modern package format for Windows apps.</span>
+          </span>
+          <span class="download-option-action">Download .msix <span aria-hidden="true">↓</span></span>
+        </a>
+      </div>
+      <p class="download-dialog-footnote">Not sure? Choose the EXE installer.</p>
+    </div>
+  </dialog>
+
+  <script src="./script.js"></script>
 </body>
 </html>

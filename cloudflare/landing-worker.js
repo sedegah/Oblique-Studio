@@ -58,22 +58,30 @@ function secure(response) {
 // internally and returns the installer with a direct 200 response, so the
 // public link never redirects to a temporary signed URL.
 const INSTALLER_ROUTES = {
-  "/downloads/ObliqueSetup-v1.0.0.exe":
-    "https://github.com/sedegah/Oblique/releases/download/v1.0.0/ObliqueSetup.exe",
+  "/downloads/ObliqueSetup-v1.0.0.exe": {
+    upstream: "https://github.com/sedegah/Oblique/releases/download/v1.0.0/ObliqueSetup.exe",
+    filename: "ObliqueSetup.exe",
+    contentType: "application/vnd.microsoft.portable-executable",
+  },
+  "/downloads/Oblique_1.1.0.0_x64.msix": {
+    upstream: "https://github.com/sedegah/Oblique/releases/download/v1.0.0/Oblique_1.1.0.0_x64.msix",
+    filename: "Oblique_1.1.0.0_x64.msix",
+    contentType: "application/msix",
+  },
 };
 
-function installerHeaders() {
+function installerHeaders(route) {
   return {
-    "Content-Type": "application/vnd.microsoft.portable-executable",
-    "Content-Disposition": 'attachment; filename="ObliqueSetup.exe"',
+    "Content-Type": route.contentType,
+    "Content-Disposition": `attachment; filename="${route.filename}"`,
     "Cache-Control": "public, max-age=31536000, immutable",
   };
 }
 
-async function downloadFromUpstream(request, upstream) {
+async function downloadFromUpstream(request, route) {
   let response;
   try {
-    response = await fetch(upstream, {
+    response = await fetch(route.upstream, {
       method: request.method,
       redirect: "follow",
       headers: { "User-Agent": "Oblique-Installer/1.0" },
@@ -90,7 +98,7 @@ async function downloadFromUpstream(request, upstream) {
       headers: { "Content-Type": "text/plain; charset=utf-8" },
     });
   }
-  const headers = new Headers(installerHeaders());
+  const headers = new Headers(installerHeaders(route));
   headers.set("Cache-Control", "public, max-age=3600");
   const length = response.headers.get("Content-Length");
   if (length) headers.set("Content-Length", length);
@@ -119,8 +127,8 @@ export default {
       );
     }
 
-    const installerUrl = INSTALLER_ROUTES[url.pathname];
-    if (installerUrl) return secure(await downloadFromUpstream(request, installerUrl));
+    const installer = INSTALLER_ROUTES[url.pathname];
+    if (installer) return secure(await downloadFromUpstream(request, installer));
 
     return secure(await env.ASSETS.fetch(request));
   },

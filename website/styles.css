@@ -942,6 +942,185 @@ footer,
   display: none;
 }
 
+html.has-download-dialog,
+html.has-download-dialog body {
+  overflow: hidden;
+}
+
+.download-dialog {
+  width: min(880px, calc(100vw - 32px));
+  max-width: 880px;
+  max-height: min(88svh, 760px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  background: var(--surface);
+  color: var(--paper);
+  box-shadow: 0 34px 100px rgba(0, 0, 0, 0.6);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.download-dialog[open] {
+  animation: download-dialog-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.download-dialog::backdrop {
+  background: rgba(5, 5, 12, 0.8);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+@keyframes download-dialog-in {
+  from { opacity: 0; translate: 0 22px; scale: 0.98; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+
+.download-dialog-inner {
+  padding: clamp(24px, 4vw, 42px);
+}
+
+.download-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+.download-dialog-kicker {
+  display: block;
+  margin-bottom: 12px;
+  color: var(--accent-text);
+  font: 700 12px/1 "SG", sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.download-dialog h2 {
+  margin: 0 0 12px;
+  color: var(--paper);
+  font-size: clamp(32px, 4.5vw, 48px);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.download-dialog-head p {
+  max-width: 56ch;
+  margin: 0;
+  color: var(--muted);
+  font: 500 clamp(15px, 1.45vw, 17px)/1.5 "MR", sans-serif;
+}
+
+.download-dialog-close {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--paper);
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.download-dialog-close:hover {
+  background: var(--border);
+}
+
+.download-dialog-close:active {
+  transform: scale(0.94);
+}
+
+.download-dialog-close:focus-visible,
+.download-option:focus-visible {
+  outline: 3px solid var(--purple);
+  outline-offset: 3px;
+}
+
+.download-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.download-option {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: clamp(18px, 2.5vw, 26px);
+  border: 2px solid var(--paper);
+  border-radius: 20px;
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.download-option:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.3);
+}
+
+.download-option:active {
+  transform: translateY(-1px) scale(0.99);
+}
+
+.download-option-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.download-option-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.download-option-tag {
+  font: 700 11px/1 "SG", sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.64;
+}
+
+.download-option-title {
+  font: 700 clamp(23px, 2.4vw, 30px)/1.05 "SG", sans-serif;
+  letter-spacing: -0.04em;
+}
+
+.download-option-text {
+  color: var(--ink);
+  opacity: 0.72;
+  font: 500 15px/1.5 "MR", sans-serif;
+}
+
+.download-option-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(10, 10, 10, 0.14);
+  font: 700 16px/1 "SG", sans-serif;
+}
+
+.download-dialog-footnote {
+  margin: 18px 2px 0;
+  color: var(--muted);
+  font: 500 13.5px/1.5 "MR", sans-serif;
+}
+
 .not-found {
   min-height: 100svh;
   background: var(--purple);
@@ -959,14 +1138,72 @@ footer,
   margin-bottom: 0;
 }
 
+.page-404 {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ink);
+}
+
+.not-found {
+  flex: 1;
+  background: radial-gradient(circle at 50% 28%, rgba(108, 91, 255, 0.2) 0%, #0a0a0a 62%);
+  color: var(--paper);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: clamp(28px, 5svh, 56px) 22px;
+  gap: clamp(14px, 2.2svh, 22px);
+}
+
+.nf-code {
+  display: block;
+  font: 700 clamp(96px, 22svh, 210px)/0.82 "SG", sans-serif;
+  letter-spacing: -0.06em;
+  color: var(--purple);
+}
+
 .not-found h1 {
-  font-size: clamp(48px, 9vw, 120px);
+  font-size: clamp(40px, 6.5vw, 76px);
+  color: var(--paper);
 }
 
 .not-found .sec-lead {
-  color: var(--ink);
-  opacity: 0.82;
+  color: var(--muted);
+  max-width: 44ch;
   margin-top: 0;
+}
+
+.nf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.btn-purple {
+  background: var(--purple);
+  color: var(--ink);
+  border-color: var(--purple);
+}
+
+.btn-purple:hover {
+  background: #8475ff;
+  border-color: #8475ff;
+}
+
+.btn-dark-outline {
+  background: transparent;
+  color: var(--paper);
+  border-color: var(--border);
+}
+
+.btn-dark-outline:hover {
+  border-color: var(--purple);
+  background: rgba(108, 91, 255, 0.12);
 }
 
 .legal-header {
@@ -1358,6 +1595,46 @@ footer,
   }
 }
 
+@media (max-width: 700px) {
+  .download-dialog {
+    width: calc(100% - 24px);
+    max-height: 94svh;
+    border-radius: 22px;
+  }
+  .download-dialog-inner {
+    padding: 22px 18px 20px;
+  }
+  .download-dialog-head {
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .download-dialog h2 {
+    font-size: clamp(28px, 8vw, 38px);
+  }
+  .download-dialog-head p {
+    font-size: 14.5px;
+  }
+  .download-dialog-close {
+    width: 38px;
+    height: 38px;
+  }
+  .download-options {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .download-option {
+    gap: 10px;
+    padding: 18px;
+    border-radius: 18px;
+  }
+  .download-option-title {
+    font-size: 23px;
+  }
+  .download-option-text {
+    font-size: 14.5px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1379,8 +1656,13 @@ footer,
   .brand-mark svg path,
   .mobile-download,
   .legal-header,
-  .legal-highlight {
+  .legal-highlight,
+  .download-dialog-close,
+  .download-option {
     transition: none;
+  }
+  .download-dialog[open] {
+    animation: none;
   }
   [data-reveal].will-reveal {
     opacity: 1;

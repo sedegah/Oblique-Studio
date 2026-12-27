@@ -24,6 +24,7 @@ Versioned installer links are handled by the same Worker and return HTTP 200
 without redirecting the visitor:
 
 - `https://oblique.sedegahkimathi.workers.dev/downloads/ObliqueSetup-v1.0.0.exe`
+- `https://oblique.sedegahkimathi.workers.dev/downloads/Oblique_1.1.0.0_x64.msix`
 
 The Worker follows the GitHub release redirect internally and streams the
 installer with a download filename. Add another entry to `INSTALLER_ROUTES`
