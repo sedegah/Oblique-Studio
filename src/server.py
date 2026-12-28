@@ -154,6 +154,9 @@ def _encode_export(img: Image.Image, fmt: str, quality: int) -> tuple[bytes, str
     if f == "tiff":
         img.save(buf, format="TIFF", compression="tiff_deflate")
         return buf.getvalue(), "image/tiff", ".tif"
+    if f == "bmp":
+        img.convert("RGB").save(buf, format="BMP")
+        return buf.getvalue(), "image/bmp", ".bmp"
     img.convert("RGB").save(buf, format="JPEG", quality=q, subsampling=0)
     return buf.getvalue(), "image/jpeg", ".jpg"
 
@@ -771,6 +774,9 @@ async def enhance_endpoint(
         },
     )
 
+
+from app.roadmap_routes import create_roadmap_router
+app.include_router(create_roadmap_router(docs, pipeline, _render_doc_response))
 
 if __name__ == "__main__":
     import uvicorn

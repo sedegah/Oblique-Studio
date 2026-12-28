@@ -23,15 +23,16 @@ try:
 except ImportError:
     from server import app
 
+from app.config import DATA_DIR, LOGS_DIR
+
+
 def _data_dir() -> Path:
-    if getattr(sys, "frozen", False):
-        return Path(sys.executable).resolve().parent / "data"
-    return Path(__file__).resolve().parent.parent / "data"
+    return DATA_DIR
+
 
 def _log_path() -> Path:
-    log_dir = _data_dir() / "logs"
-    log_dir.mkdir(parents=True, exist_ok=True)
-    return log_dir / "oblique-desktop.log"
+    LOGS_DIR.mkdir(parents=True, exist_ok=True)
+    return LOGS_DIR / "oblique-desktop.log"
 
 def _install_logging() -> None:
     try:

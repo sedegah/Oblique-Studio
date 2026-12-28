@@ -66,6 +66,10 @@
     <div class="menu-item">
       <button type="button" class="menu-trigger">AI</button>
       <div class="menu-dropdown" id="mi-presets-dropdown">
+        <button type="button" class="menu-action" data-ws-cmd="filters">Filter Gallery...</button>
+        <button type="button" class="menu-action" data-ws-cmd="flow">Oblique Flow (Pipelines)...</button>
+        <button type="button" class="menu-action" id="mi-ask-ai">Oblique Intelligence (Ask AI)</button>
+        <div class="menu-sep"></div>
         <button type="button" class="menu-action" data-preset-cmd="oblique_studio">Apply Preset: Oblique Studio</button>
         <button type="button" class="menu-action" data-preset-cmd="oblique_night">Apply Preset: Oblique Night</button>
         <button type="button" class="menu-action" data-preset-cmd="oblique_portrait">Apply Preset: Oblique Portrait</button>
@@ -91,40 +95,73 @@
         <button type="button" class="menu-action" id="mi-shortcuts">Keyboard Shortcuts...</button>
       </div>
     </div>
+    <div class="ws-switcher" id="ws-switcher">
+      <button type="button" class="ws-tab is-active" data-ws="enhance">Enhance</button>
+      <button type="button" class="ws-tab" data-ws="frames">Frame Select</button>
+      <button type="button" class="ws-tab" data-ws="library">Library</button>
+    </div>
+    <button type="button" class="ws-intel-btn" id="btn-intel-toggle" title="Oblique Intelligence AI Assistant">Ask AI</button>
     <span class="menu-doc-title" id="menu-doc-title">Start</span>
   </nav>
 
+  <div class="intel-bar" id="intel-bar">
+    <span class="intel-badge">OBLIQUE INTELLIGENCE</span>
+    <input type="text" id="intel-input" class="intel-input" placeholder="Try: Make this image sharper, Remove the background, Improve the lighting, Restore this old photo..." />
+    <button type="button" class="ts-btn ts-btn-primary" id="intel-run-btn">Plan</button>
+    <button type="button" class="ts-btn" id="intel-apply-btn" style="display:none;">Apply Plan</button>
+    <span class="intel-summary" id="intel-summary"></span>
+  </div>
+
   <div class="tool-strip">
     <button type="button" class="ts-btn" id="tb-open" title="Open Image (Ctrl+O)">Open</button>
+    <button type="button" class="ts-btn ts-btn-primary" id="tb-auto-dev" disabled title="One-Click AI Clarity (Ctrl+U)">Enhance (AI)</button>
+    <button type="button" class="ts-btn" id="tb-remove-bg" disabled title="One-Click AI Background Remover">Remove BG</button>
     <button type="button" class="ts-btn ts-btn-primary" id="tb-export" disabled title="Export Full Resolution (Ctrl+S)">Export</button>
-    <button type="button" class="ts-btn" id="tb-batch" title="Batch Folder Processor">Batch</button>
     <div class="ts-sep"></div>
     <button type="button" class="ts-btn" id="tb-undo" disabled title="Undo (Ctrl+Z)">Undo</button>
     <button type="button" class="ts-btn" id="tb-redo" disabled title="Redo (Ctrl+Y)">Redo</button>
-    <button type="button" class="ts-btn ts-btn-primary" id="tb-auto-dev" disabled title="One-Click AI Clarity: Real-ESRGAN + CodeFormer + Auto Tone (Ctrl+U)">Enhance (AI)</button>
-    <button type="button" class="ts-btn" id="tb-remove-bg" disabled title="One-Click AI Background Remover (Transparent PNG)">Remove BG</button>
-    <button type="button" class="ts-btn" id="tb-reset" disabled title="Reset All (Ctrl+R)">Reset</button>
     <div class="ts-sep"></div>
-    <button type="button" class="ts-btn" id="tb-crop" disabled title="Interactive Crop Tool (C)">Crop</button>
-    <button type="button" class="ts-btn" id="tb-wb" disabled title="White Balance Eyedropper (W)">WB Picker</button>
-    <button type="button" class="ts-btn" id="tb-heal" disabled title="Spot Healing Brush (H)">Heal (H)</button>
-    <input type="number" id="heal-size" class="param-num" min="4" max="60" value="16" title="Healing Brush Radius (px, [ / ])" style="width:40px;" disabled />
-    <button type="button" class="ts-btn" id="tb-rot-ccw" disabled title="Rotate 90 CCW">Rot CCW</button>
-    <button type="button" class="ts-btn" id="tb-rot-cw" disabled title="Rotate 90 CW">Rot CW</button>
-    <button type="button" class="ts-btn" id="tb-flip-h" disabled title="Flip Horizontal">Flip H</button>
+
+    <div class="tb-menu">
+      <button type="button" class="ts-btn tb-menu-trigger">Retouch &amp; Transform &#9662;</button>
+      <div class="tb-dropdown">
+        <button type="button" class="tb-drop-btn" id="tb-crop" disabled>Crop Tool (C)</button>
+        <button type="button" class="tb-drop-btn" id="tb-wb" disabled>White Balance Picker (W)</button>
+        <div class="tb-drop-row">
+          <button type="button" class="tb-drop-btn" id="tb-heal" disabled style="flex:1;">Spot Heal (H)</button>
+          <input type="number" id="heal-size" class="param-num" min="4" max="60" value="16" title="Brush Radius (px)" style="width:46px;" disabled />
+        </div>
+        <div class="menu-sep"></div>
+        <button type="button" class="tb-drop-btn" id="tb-rot-ccw" disabled>Rotate 90&deg; CCW</button>
+        <button type="button" class="tb-drop-btn" id="tb-rot-cw" disabled>Rotate 90&deg; CW</button>
+        <button type="button" class="tb-drop-btn" id="tb-flip-h" disabled>Flip Horizontal</button>
+        <div class="menu-sep"></div>
+        <button type="button" class="tb-drop-btn" id="tb-batch">Batch Folder Processor...</button>
+        <button type="button" class="tb-drop-btn" id="tb-reset" disabled>Reset All (Ctrl+R)</button>
+      </div>
+    </div>
+
+    <div class="tb-menu">
+      <button type="button" class="ts-btn tb-menu-trigger">Compare &amp; Zoom &#9662;</button>
+      <div class="tb-dropdown">
+        <button type="button" class="tb-drop-btn" id="tb-split" disabled>Split Compare (\)</button>
+        <button type="button" class="tb-drop-btn" id="tb-twoup" disabled>2-Up Side-by-Side (Y)</button>
+        <button type="button" class="tb-drop-btn" id="tb-before" disabled>Hold Original (Space)</button>
+        <div class="menu-sep"></div>
+        <button type="button" class="tb-drop-btn" id="tb-clip" disabled>Clipping Warning (J)</button>
+        <button type="button" class="tb-drop-btn" id="tb-mask-ov" disabled>Mask Overlay (O)</button>
+        <div class="menu-sep"></div>
+        <div class="tb-drop-row" style="padding:2px 4px;">
+          <button type="button" class="ts-btn" id="tb-zoom-out" disabled>-</button>
+          <button type="button" class="ts-btn" id="tb-zoom-fit" disabled style="flex:1;justify-content:center;">Fit</button>
+          <button type="button" class="ts-btn" id="tb-zoom-100" disabled style="flex:1;justify-content:center;">100%</button>
+          <button type="button" class="ts-btn" id="tb-zoom-in" disabled>+</button>
+        </div>
+      </div>
+    </div>
+
     <div class="ts-sep"></div>
-    <button type="button" class="ts-btn" id="tb-zoom-out" disabled title="Zoom Out (-)">-</button>
-    <button type="button" class="ts-btn" id="tb-zoom-fit" disabled title="Fit to Window (0)">Fit</button>
-    <button type="button" class="ts-btn" id="tb-zoom-100" disabled title="100% Actual Pixels (1)">100%</button>
-    <button type="button" class="ts-btn" id="tb-zoom-in" disabled title="Zoom In (+)">+</button>
-    <div class="ts-sep"></div>
-    <button type="button" class="ts-btn" id="tb-split" disabled title="Split Compare (\)">Split</button>
-    <button type="button" class="ts-btn" id="tb-twoup" disabled title="2-Up Side-by-Side (Y)">2-Up</button>
-    <button type="button" class="ts-btn" id="tb-before" disabled title="Hold to view original (Space)">Before</button>
-    <button type="button" class="ts-btn" id="tb-clip" disabled title="Shadow/Highlight Clipping Overlay (J)">Clip</button>
-    <button type="button" class="ts-btn" id="tb-mask-ov" disabled title="Ruby-Lith Mask Overlay (O)">Mask (O)</button>
-    <div class="ts-sep"></div>
-    <span class="ts-label">Preset:</span>
+    <span class="ts-label">Look:</span>
     <select id="preset-select" class="wf-select" disabled>
       <option value="">-- Select Preset --</option>
     </select>
@@ -670,6 +707,8 @@
     <button type="button" class="menu-action" data-ctx="save-jpeg">Save as JPEG (High Quality)...</button>
     <button type="button" class="menu-action" data-ctx="save-webp">Save as WebP...</button>
     <button type="button" class="menu-action" data-ctx="save-tiff">Save as TIFF (Archival)...</button>
+    <button type="button" class="menu-action" data-ctx="save-comparison">Save Before &amp; After Comparison...</button>
+    <button type="button" class="menu-action" data-ctx="add-library">Add to Oblique Library</button>
     <div class="menu-sep"></div>
     <button type="button" class="menu-action" data-ctx="export-dialog">Export Options... <span class="menu-shortcut">Ctrl+S</span></button>
     <div class="menu-sep"></div>
@@ -684,6 +723,227 @@
     <button type="button" class="menu-action" data-ctx="reset-all">Reset All Adjustments</button>
   </div>
 
+  <section class="ws-panel" id="ws-frames">
+    <div class="ws-header">
+      <div class="ws-header-left">
+        <h2>Oblique / Frame Select</h2>
+        <div class="fs-subtabs" id="fs-subtabs">
+          <button type="button" class="fs-subtab is-active" data-fs-tab="capture">Capture</button>
+          <button type="button" class="fs-subtab" data-fs-tab="gallery">Gallery (<span id="fs-gal-count">0</span>)</button>
+          <button type="button" class="fs-subtab" data-fs-tab="compare">Compare</button>
+          <button type="button" class="fs-subtab" data-fs-tab="export">Export &amp; Enhance</button>
+        </div>
+      </div>
+      <div class="ws-header-right">
+        <input type="file" id="fs-video-input" accept="video/*,.mp4,.mov,.mkv,.avi,.webm,.m4v" hidden />
+        <button type="button" class="ts-btn ts-btn-primary" id="fs-btn-import">Import Video</button>
+        <span class="ws-meta-text" id="fs-video-meta">MP4, MOV, MKV, AVI, WebM</span>
+      </div>
+    </div>
+
+    <div class="fs-body">
+      <aside class="fs-sidebar-left">
+        <fieldset class="wf-group">
+          <legend>Imported Videos</legend>
+          <div id="fs-video-list" class="fs-list"></div>
+        </fieldset>
+        <fieldset class="wf-group">
+          <legend>Extraction Mode</legend>
+          <div class="fs-mode-list" id="fs-mode-list">
+            <button type="button" class="preset-pill is-active" data-mode="smart">Smart Capture <span>AI Best</span></button>
+            <button type="button" class="preset-pill" data-mode="manual">Manual Capture <span>Exact</span></button>
+            <button type="button" class="preset-pill" data-mode="interval">Interval Capture <span>Timer</span></button>
+            <button type="button" class="preset-pill" data-mode="scenes">Scene-Based <span>Cuts</span></button>
+            <button type="button" class="preset-pill" data-mode="every">Every Frame <span>Full</span></button>
+          </div>
+          <label class="wf-field" style="margin-top:6px;">
+            <span>Interval (seconds)</span>
+            <input type="number" id="fs-interval" class="param-num" style="width:100%;text-align:left;" min="0.2" max="30" step="0.2" value="1.0" />
+          </label>
+          <label class="wf-field">
+            <span>Max Candidates</span>
+            <input type="number" id="fs-max-frames" class="param-num" style="width:100%;text-align:left;" min="4" max="100" value="24" />
+          </label>
+          <label class="wf-check"><input type="checkbox" id="fs-dedupe" checked /> Remove near-duplicates</label>
+          <p class="wf-note" id="fs-estimate-note">Import a video to see frame estimate.</p>
+          <button type="button" class="wf-btn wf-btn-primary" id="fs-btn-extract" style="width:100%;height:34px;" disabled>Run Extraction</button>
+        </fieldset>
+      </aside>
+
+      <div class="fs-main">
+        <div class="fs-pane is-active" id="fs-pane-capture">
+          <div class="fs-viewer-wrap" id="fs-drop-zone">
+            <div class="fs-empty" id="fs-empty">
+              <p>Drag &amp; drop a video here or click <strong>Import Video</strong> to extract crisp, full-resolution photographs.</p>
+            </div>
+            <video id="fs-video-player" class="fs-video-player" playsinline preload="metadata"></video>
+            <img id="fs-preview-img" class="fs-preview-img" alt="" />
+            <div class="fs-metrics-badge" id="fs-metrics-badge"></div>
+          </div>
+          <div class="fs-timeline">
+            <div class="fs-tl-controls">
+              <button type="button" class="ts-btn ts-btn-primary" id="fs-play-btn" disabled title="Play / Pause (Space)">&#9654; Play</button>
+              <select id="fs-speed" class="wf-select" style="height:28px;" disabled title="Playback Speed">
+                <option value="0.25">0.25x</option>
+                <option value="0.5">0.5x</option>
+                <option value="1" selected>1x</option>
+                <option value="2">2x</option>
+              </select>
+              <button type="button" class="ts-btn" id="fs-step-back10" disabled>&laquo; 10</button>
+              <button type="button" class="ts-btn" id="fs-step-back" disabled>&lsaquo; Prev</button>
+              <button type="button" class="ts-btn ts-btn-primary" id="fs-capture-now" disabled>Capture Frame (Enter)</button>
+              <button type="button" class="ts-btn" id="fs-step-fwd" disabled>Next &rsaquo;</button>
+              <button type="button" class="ts-btn" id="fs-step-fwd10" disabled>10 &raquo;</button>
+              <button type="button" class="ts-btn" id="fs-mark-in" disabled>Mark In</button>
+              <button type="button" class="ts-btn" id="fs-mark-out" disabled>Mark Out</button>
+              <span class="fs-tc" id="fs-tc">00:00.00 · Frame 0</span>
+            </div>
+            <input type="range" id="fs-scrubber" class="param-range" min="0" max="100" value="0" disabled />
+          </div>
+        </div>
+
+        <div class="fs-pane" id="fs-pane-gallery">
+          <div class="fs-gal-toolbar">
+            <select id="fs-rank-view" class="wf-select">
+              <option value="timestamp">Sort: Timeline Order</option>
+              <option value="best">Rank: Best Overall</option>
+              <option value="sharpest">Rank: Sharpest</option>
+              <option value="portraits">Rank: Best Portraits</option>
+              <option value="action">Rank: Peak Motion / Action</option>
+            </select>
+            <button type="button" class="ts-btn" id="fs-sel-best">Select Best Shots</button>
+            <button type="button" class="ts-btn" id="fs-sel-all">Select All</button>
+            <button type="button" class="ts-btn" id="fs-sel-none">Clear</button>
+            <span class="ws-meta-text" id="fs-sel-count">0 selected</span>
+          </div>
+          <div class="fs-grid" id="fs-grid"></div>
+        </div>
+
+        <div class="fs-pane" id="fs-pane-compare">
+          <div class="fs-compare-grid" id="fs-compare-grid">
+            <p class="wf-note">Select 2 to 4 frames in the Gallery tab to compare sharpness, faces, and exposure side by side.</p>
+          </div>
+        </div>
+
+        <div class="fs-pane" id="fs-pane-export">
+          <fieldset class="wf-group" style="max-width:560px;">
+            <legend>Full-Resolution Handoff &amp; Export</legend>
+            <p class="wf-note">Oblique always decodes the original source video frame (never the gallery thumbnail) when saving or sending to Photo Enhance.</p>
+            <label class="wf-field">
+              <span>Output Format</span>
+              <select id="fs-export-fmt" class="wf-select">
+                <option value="png">PNG (Lossless Original Resolution)</option>
+                <option value="jpeg">JPEG (High Quality 95%)</option>
+                <option value="webp">WebP (Compact)</option>
+              </select>
+            </label>
+            <div class="fs-export-actions">
+              <button type="button" class="wf-btn wf-btn-primary" id="fs-act-enhance">Enhance Selected in Photo Enhance</button>
+              <button type="button" class="wf-btn" id="fs-act-batch">Batch Enhance Selected (4x + Face AI)</button>
+              <button type="button" class="wf-btn" id="fs-act-save">Save Selected to Pictures\Oblique\Frames</button>
+              <button type="button" class="wf-btn" id="fs-act-library">Add Selected to Oblique Library</button>
+            </div>
+            <p class="wf-note" id="fs-action-status"></p>
+          </fieldset>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ws-panel" id="ws-library">
+    <div class="ws-header">
+      <div class="ws-header-left">
+        <h2>Oblique Library</h2>
+        <input type="text" id="lib-search" class="intel-input" style="width:260px;" placeholder="Search filename, tag, verdict..." />
+        <select id="lib-collection" class="wf-select"><option value="All">All Collections</option></select>
+        <label class="wf-check"><input type="checkbox" id="lib-fav-only" /> Favourites</label>
+      </div>
+      <div class="ws-header-right">
+        <span class="ws-meta-text" id="lib-stats">0 photos</span>
+        <button type="button" class="ts-btn ts-btn-primary" id="lib-add-current">Save Current Photo to Library</button>
+      </div>
+    </div>
+    <div class="fs-grid" id="lib-grid" style="padding:14px;"></div>
+  </section>
+
+  <section class="ws-panel" id="ws-filters">
+    <div class="ws-header">
+      <div class="ws-header-left">
+        <h2>Filter Gallery</h2>
+        <span class="ws-meta-text">Stackable, reorderable effects with live preview</span>
+      </div>
+      <div class="ws-header-right">
+        <input type="text" id="flt-recipe-name" class="intel-input" style="width:190px;" placeholder="Recipe name..." />
+        <button type="button" class="ts-btn" id="flt-save-recipe">Save Recipe</button>
+        <button type="button" class="ts-btn ts-btn-primary" id="flt-preview-btn">Preview on Active Photo</button>
+      </div>
+    </div>
+    <div class="flt-layout">
+      <div class="flt-catalog" id="flt-catalog"></div>
+      <div class="flt-stage">
+        <img id="flt-preview-img" class="fs-preview-img" alt="" />
+        <p class="wf-note" id="flt-status">Open a photo in Photo Enhance, then click filters on the left to build a stack.</p>
+      </div>
+      <div class="flt-stack-col">
+        <fieldset class="wf-group">
+          <legend>Active Filter Stack</legend>
+          <div id="flt-active-stack" class="fs-list"></div>
+        </fieldset>
+      </div>
+    </div>
+  </section>
+
+  <section class="ws-panel" id="ws-flow">
+    <div class="ws-header">
+      <div class="ws-header-left">
+        <h2>Oblique Flow</h2>
+        <span class="ws-meta-text">Visual multi-step processing pipelines</span>
+      </div>
+      <div class="ws-header-right">
+        <button type="button" class="ts-btn ts-btn-primary" id="flow-run-btn">Run Selected Flow on Active Photo</button>
+      </div>
+    </div>
+    <div class="flt-layout" style="grid-template-columns:280px 1fr;">
+      <div id="flow-list" class="fs-list" style="padding:12px;"></div>
+      <div id="flow-canvas" class="flow-canvas"></div>
+    </div>
+  </section>
+
+  <div class="ctx-menu" id="fs-frame-ctx" style="min-width:210px;">
+    <button type="button" class="menu-action" data-fs-fctx="enhance">Enhance in Photo Enhance</button>
+    <button type="button" class="menu-action" data-fs-fctx="save-png">Save Frame as PNG...</button>
+    <button type="button" class="menu-action" data-fs-fctx="save-jpg">Save Frame as JPEG...</button>
+    <button type="button" class="menu-action" data-fs-fctx="library">Add to Oblique Library</button>
+    <button type="button" class="menu-action" data-fs-fctx="jump">Inspect in Capture Viewer</button>
+    <div class="menu-sep"></div>
+    <button type="button" class="menu-action ctx-danger" data-fs-fctx="remove">Remove Frame from Gallery</button>
+  </div>
+
+  <div class="ctx-menu" id="fs-video-ctx" style="min-width:205px;">
+    <button type="button" class="menu-action" data-fs-vctx="open">Open Video</button>
+    <button type="button" class="menu-action" data-fs-vctx="smart">Run Smart Capture</button>
+    <div class="menu-sep"></div>
+    <button type="button" class="menu-action ctx-danger" data-fs-vctx="delete">Delete Video from App</button>
+  </div>
+
+  <div class="modal-backdrop" id="fs-lightbox">
+    <div class="fs-lb-dialog">
+      <div class="fs-lb-head">
+        <span id="fs-lb-title">Frame Preview</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="ts-btn ts-btn-primary" id="fs-lb-enhance">Enhance in Photo Enhance</button>
+          <button type="button" class="ts-btn" id="fs-lb-save">Save PNG</button>
+          <button type="button" class="ts-btn" id="fs-lb-close">Close (Esc)</button>
+        </div>
+      </div>
+      <div class="fs-lb-body">
+        <img id="fs-lb-img" alt="" />
+      </div>
+      <div class="fs-lb-foot" id="fs-lb-meta"></div>
+    </div>
+  </div>
+
   <script src="/assets/studio.js"></script>
+  <script src="/assets/workspaces.js"></script>
 </body>
 </html>
