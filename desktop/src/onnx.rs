@@ -32,15 +32,7 @@ impl OnnxEngine {
     fn find_ort_dll(&self) -> Option<PathBuf> {
         let candidates = [
             self.cfg.app_root.join("onnxruntime.dll"),
-            self.cfg.app_root.join("dlls").join("onnxruntime.dll"),
-            self.cfg
-                .app_root
-                .join(".venv-build")
-                .join("Lib")
-                .join("site-packages")
-                .join("onnxruntime")
-                .join("capi")
-                .join("onnxruntime.dll"),
+            self.cfg.app_root.join("vendor").join("onnxruntime").join("onnxruntime.dll"),
         ];
         candidates.into_iter().find(|p| p.exists())
     }

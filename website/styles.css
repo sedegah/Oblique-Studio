@@ -207,8 +207,9 @@ a {
 
 .hero h1 {
   font-size: min(26.5vw, 25svh);
-  line-height: 0.8;
-  letter-spacing: -0.06em;
+  line-height: 1.18;
+  padding: 0.08em 0.04em 0.16em;
+  letter-spacing: -0.045em;
   background-image: url("./assets/images/hero-clear.jpg");
   background-repeat: no-repeat;
   background-size: cover;

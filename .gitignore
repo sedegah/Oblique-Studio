@@ -2,6 +2,7 @@
 .venv-build/
 .wrangler/
 cloudflare/
+vendor/
 build/
 dist/
 desktop/target/
