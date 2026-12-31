@@ -1,11 +1,14 @@
 .venv/
 .venv-build/
 .wrangler/
+cloudflare/
 build/
 dist/
 desktop/target/
 installer/
-store/
+store/Assets/StorePoster-*.png
+store/Assets/StoreLogo-1080x1080.png
+store/Assets/StoreLogo-2160x2160.png
 msix_stage/
 AppxPackages/
 web/
@@ -19,7 +22,6 @@ web/
 *.cer
 *.pfx
 *.iss
-scripts/build_msix.ps1
 *.spec
 ObliqueSetup*
 *.bmp

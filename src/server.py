@@ -351,6 +351,7 @@ def get_open_document(doc_id: str) -> JSONResponse:
 async def open_document(
     file: UploadFile | None = File(None),
     sample: str | None = Form(None),
+    local_path: str | None = Form(None),
 ) -> JSONResponse:
     source_name = "untitled.jpg"
     if file is not None:
@@ -364,8 +365,16 @@ async def open_document(
             raise HTTPException(status_code=404, detail=f"Sample not found: {sample}")
         raw = sample_path.read_bytes()
         source_name = sample_path.name
+    elif local_path:
+        target = Path(local_path).expanduser().resolve()
+        if not target.is_file():
+            raise HTTPException(status_code=404, detail=f"File not found: {local_path}")
+        if target.suffix.lower() not in IMAGE_EXTS:
+            raise HTTPException(status_code=400, detail=f"Unsupported image type: {target.suffix}")
+        raw = target.read_bytes()
+        source_name = target.name
     else:
-        raise HTTPException(status_code=400, detail="Provide either an image 'file' or a 'sample' filename.")
+        raise HTTPException(status_code=400, detail="Provide an image 'file', 'sample', or 'local_path'.")
 
     try:
         img, metadata = decode_image_bytes(raw, source_name)

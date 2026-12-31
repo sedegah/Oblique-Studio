@@ -1813,4 +1813,12 @@
       ? `Active: weights/oblique_best.pt (epoch ${s.checkpoint_meta?.epoch ?? "?"}).`
       : "No trained ObliqueNet checkpoint yet. Train with src/train.py to unlock Neural/Hybrid mode.";
   }).catch(() => {});
+
+  const openParam = new URLSearchParams(window.location.search).get("open");
+  if (openParam) {
+    const f = new FormData();
+    f.append("local_path", openParam);
+    openDocumentForm(f);
+    window.history.replaceState({}, "", window.location.pathname);
+  }
 })();

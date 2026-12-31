@@ -16,13 +16,16 @@ use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 use tao::window::WindowBuilder;
-use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
+use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HANDLE};
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
     SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
     JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
 };
-use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+use windows_sys::Win32::System::Threading::CreateMutexW;
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    FindWindowW, MessageBoxW, SetForegroundWindow, ShowWindow, MB_ICONERROR, MB_OK, SW_RESTORE,
+};
 use wry::{WebContext, WebViewBuilder};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -400,8 +403,78 @@ fn wait_for_backend(
     ))
 }
 
+fn to_wide(s: &str) -> Vec<u16> {
+    let mut v: Vec<u16> = s.encode_utf16().collect();
+    v.push(0);
+    v
+}
+
+struct SingleInstanceGuard(HANDLE);
+
+impl SingleInstanceGuard {
+    fn acquire() -> Option<Self> {
+        let name = to_wide("Local\\ObliqueStudioSingleInstance");
+        unsafe {
+            let handle = CreateMutexW(std::ptr::null(), 0, name.as_ptr());
+            if handle.is_null() {
+                return None;
+            }
+            if GetLastError() == ERROR_ALREADY_EXISTS {
+                CloseHandle(handle);
+                return None;
+            }
+            Some(Self(handle))
+        }
+    }
+}
+
+impl Drop for SingleInstanceGuard {
+    fn drop(&mut self) {
+        unsafe {
+            if !self.0.is_null() {
+                CloseHandle(self.0);
+            }
+        }
+    }
+}
+
+fn focus_existing_window() {
+    let title = to_wide("Oblique Studio");
+    unsafe {
+        let hwnd = FindWindowW(std::ptr::null(), title.as_ptr());
+        if !hwnd.is_null() {
+            ShowWindow(hwnd, SW_RESTORE);
+            SetForegroundWindow(hwnd);
+        }
+    }
+}
+
+fn percent_encode_uri_component(input: &str) -> String {
+    let mut out = String::with_capacity(input.len() * 3);
+    for b in input.bytes() {
+        let unreserved = b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~');
+        if unreserved {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+fn initial_open_file_arg() -> Option<PathBuf> {
+    let arg = env::args_os().nth(1)?;
+    let path = PathBuf::from(arg);
+    if path.is_file() {
+        Some(path)
+    } else {
+        None
+    }
+}
+
 fn spawn_readiness_thread(
     port: u16,
+    open_file: Option<PathBuf>,
     child: Arc<Mutex<Option<Child>>>,
     proxy: EventLoopProxy<UserEvent>,
     log_path: PathBuf,
@@ -409,7 +482,13 @@ fn spawn_readiness_thread(
     thread::spawn(move || {
         match wait_for_backend(port, child, Duration::from_secs(60)) {
             Ok(()) => {
-                let url = format!("http://127.0.0.1:{port}");
+                let url = match open_file {
+                    Some(path) => format!(
+                        "http://127.0.0.1:{port}/?open={}",
+                        percent_encode_uri_component(&path.to_string_lossy())
+                    ),
+                    None => format!("http://127.0.0.1:{port}"),
+                };
                 log_line(&log_path, &format!("Backend ready at {url}"));
                 let _ = proxy.send_event(UserEvent::BackendReady(url));
             }
@@ -422,6 +501,15 @@ fn spawn_readiness_thread(
 }
 
 fn main() {
+    let _instance_guard = match SingleInstanceGuard::acquire() {
+        Some(g) => g,
+        None => {
+            focus_existing_window();
+            return;
+        }
+    };
+
+    let open_file = initial_open_file_arg();
     let app_data = local_app_data_dir();
     let data_dir = app_data.join("data");
     let logs_dir = data_dir.join("logs");
@@ -552,6 +640,7 @@ fn main() {
     if initial_spawn_error.is_none() {
         spawn_readiness_thread(
             port,
+            open_file,
             Arc::clone(&child_arc),
             proxy,
             launcher_log.clone(),
