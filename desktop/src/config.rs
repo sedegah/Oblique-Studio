@@ -169,27 +169,27 @@ pub fn lens_profiles_json() -> Value {
 pub fn builtin_presets_json() -> serde_json::Map<String, Value> {
     let mut m = serde_json::Map::new();
     m.insert("oblique_studio".into(), json!({
-        "name": "Oblique Studio", "category": "Signature", "builtin": true,
+        "label": "Oblique Studio", "name": "Oblique Studio", "category": "Signature", "builtin": true,
         "params": {"exposure": 0.15, "contrast": 14.0, "highlights": -16.0, "shadows": 22.0, "whites": 10.0, "blacks": -8.0, "clarity": 18.0, "vibrance": 16.0, "sharpen": 24.0}
     }));
     m.insert("oblique_night".into(), json!({
-        "name": "Oblique Night", "category": "Low Light", "builtin": true,
+        "label": "Oblique Night", "name": "Oblique Night", "category": "Low Light", "builtin": true,
         "params": {"exposure": 0.25, "contrast": 18.0, "highlights": -28.0, "shadows": 36.0, "lowlight_lift": 32.0, "clarity": 22.0, "vibrance": 20.0, "neon_bloom": 26.0, "denoise_luma": 18.0, "split_shadow_hue": 220.0, "split_shadow_sat": 14.0}
     }));
     m.insert("oblique_portrait".into(), json!({
-        "name": "Oblique Portrait", "category": "Portrait", "builtin": true,
+        "label": "Oblique Portrait", "name": "Oblique Portrait", "category": "Portrait", "builtin": true,
         "params": {"exposure": 0.12, "contrast": 8.0, "highlights": -14.0, "shadows": 18.0, "temperature": 8.0, "vibrance": 12.0, "clarity": 6.0, "texture": -6.0, "sharpen": 18.0, "vignette": -12.0}
     }));
     m.insert("oblique_editorial".into(), json!({
-        "name": "Oblique Editorial", "category": "Editorial", "builtin": true,
+        "label": "Oblique Editorial", "name": "Oblique Editorial", "category": "Editorial", "builtin": true,
         "params": {"exposure": 0.05, "contrast": 22.0, "highlights": -18.0, "shadows": 10.0, "blacks": -14.0, "clarity": 26.0, "saturation": -8.0, "vibrance": 14.0, "grain_amount": 12.0}
     }));
     m.insert("oblique_cinema".into(), json!({
-        "name": "Oblique Cinema", "category": "Cinema", "builtin": true,
+        "label": "Oblique Cinema", "name": "Oblique Cinema", "category": "Cinema", "builtin": true,
         "params": {"exposure": -0.05, "contrast": 20.0, "highlights": -22.0, "shadows": 14.0, "temperature": 6.0, "vibrance": 10.0, "split_shadow_hue": 205.0, "split_shadow_sat": 22.0, "split_highlight_hue": 38.0, "split_highlight_sat": 18.0, "vignette": -18.0, "grain_amount": 14.0}
     }));
     m.insert("oblique_mono".into(), json!({
-        "name": "Oblique Silver Mono", "category": "Monochrome", "builtin": true,
+        "label": "Oblique Silver Mono", "name": "Oblique Silver Mono", "category": "Monochrome", "builtin": true,
         "params": {"contrast": 28.0, "highlights": -14.0, "shadows": 14.0, "whites": 18.0, "blacks": -18.0, "saturation": -100.0, "clarity": 28.0, "grain_amount": 16.0}
     }));
     m

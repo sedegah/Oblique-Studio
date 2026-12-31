@@ -532,20 +532,35 @@ pub fn compute_histogram(img: &DynamicImage) -> Value {
     let mut g = [0u32; 256];
     let mut b = [0u32; 256];
     let mut l = [0u32; 256];
+    let total = (rgb.width() as usize * rgb.height() as usize).max(1) as f64;
+    let mut shadow_clip = 0u64;
+    let mut highlight_clip = 0u64;
     for px in rgb.pixels() {
         r[px[0] as usize] += 1;
         g[px[1] as usize] += 1;
         b[px[2] as usize] += 1;
         let lum = (0.2126 * px[0] as f32 + 0.7152 * px[1] as f32 + 0.0722 * px[2] as f32) as usize;
         l[lum.min(255)] += 1;
+        if px[0] <= 2 && px[1] <= 2 && px[2] <= 2 {
+            shadow_clip += 1;
+        }
+        if px[0] >= 253 && px[1] >= 253 && px[2] >= 253 {
+            highlight_clip += 1;
+        }
     }
-    let max_v = r.iter().chain(g.iter()).chain(b.iter()).copied().max().unwrap_or(1).max(1) as f32;
-    let norm = |arr: &[u32; 256]| -> Vec<f32> { arr.iter().map(|&v| (v as f32 / max_v * 1000.0).round() / 1000.0).collect() };
+    let max_v = r.iter().chain(g.iter()).chain(b.iter()).chain(l.iter()).copied().max().unwrap_or(1).max(1) as f32;
+    let norm = |arr: &[u32; 256]| -> Vec<f32> {
+        arr.iter()
+            .map(|&v| ((v as f32 / max_v) * 1000.0).round() / 10.0)
+            .collect()
+    };
     json!({
         "r": norm(&r),
         "g": norm(&g),
         "b": norm(&b),
-        "luma": norm(&l)
+        "l": norm(&l),
+        "shadow_clip_pct": ((shadow_clip as f64 / total) * 1000.0).round() / 10.0,
+        "highlight_clip_pct": ((highlight_clip as f64 / total) * 1000.0).round() / 10.0,
     })
 }
 

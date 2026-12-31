@@ -128,13 +128,13 @@ async fn api_lens_profiles() -> Json<Value> {
 }
 
 async fn api_luts(State(state): State<Arc<AppState>>) -> Json<Value> {
-    let mut luts = Vec::new();
+    let mut luts = vec![json!({ "id": "none", "label": "None (Off)" })];
     if let Ok(entries) = fs::read_dir(&state.cfg.luts_dir) {
         for e in entries.flatten() {
             let p = e.path();
             if p.extension().and_then(|s| s.to_str()).map(|s| s.eq_ignore_ascii_case("cube")).unwrap_or(false) {
                 if let Some(name) = p.file_name().and_then(|s| s.to_str()) {
-                    luts.push(json!({ "name": name, "label": name.trim_end_matches(".cube") }));
+                    luts.push(json!({ "id": name, "name": name, "label": name.trim_end_matches(".cube") }));
                 }
             }
         }
@@ -378,7 +378,8 @@ async fn api_render(
         "upscale_used": upscale_used,
         "face_engine": face_engine,
         "faces_restored": faces_restored,
-        "render_ms": (t0.elapsed().as_secs_f64() * 1000.0).round(),
+        "elapsed_ms": (t0.elapsed().as_secs_f64() * 1000.0).round(),
+        "interactive": req.interactive,
         "params": doc.current_params,
         "history": doc.history_payload(),
         "snapshots": doc.snapshots_payload(),

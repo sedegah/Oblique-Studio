@@ -84,7 +84,7 @@ impl ObliqueDocument {
             "can_undo": self.history_index > 0,
             "can_redo": self.history_index + 1 < self.history.len(),
             "entries": self.history.iter().enumerate().map(|(i, e)| {
-                json!({ "index": i, "label": e.label, "timestamp": e.timestamp })
+                json!({ "index": i, "label": e.label, "timestamp": e.timestamp, "active": i == self.history_index })
             }).collect::<Vec<_>>()
         })
     }
@@ -153,6 +153,7 @@ impl DocumentStore {
                     "filename": d.filename,
                     "width": d.source_full.width(),
                     "height": d.source_full.height(),
+                    "thumb": d.thumbnail_b64,
                     "thumbnail": d.thumbnail_b64,
                 })
             })
@@ -188,6 +189,7 @@ pub fn save_user_preset(cfg: &AppConfig, name: &str, params: &Value) -> Result<S
     map.insert(
         key.clone(),
         json!({
+            "label": name,
             "name": name,
             "category": "Saved",
             "builtin": false,
