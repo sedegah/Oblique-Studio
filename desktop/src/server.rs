@@ -124,7 +124,15 @@ async fn api_delete_preset(
 }
 
 async fn api_lens_profiles() -> Json<Value> {
-    Json(json!({ "profiles": lens_profiles_json() }))
+    let raw = lens_profiles_json();
+    let mut labels = serde_json::Map::new();
+    if let Value::Object(map) = raw {
+        for (k, v) in map {
+            let lbl = v.get("label").and_then(|s| s.as_str()).unwrap_or(&k).to_string();
+            labels.insert(k, Value::String(lbl));
+        }
+    }
+    Json(json!({ "profiles": labels }))
 }
 
 async fn api_luts(State(state): State<Arc<AppState>>) -> Json<Value> {
@@ -430,12 +438,39 @@ async fn api_wb_sample(
     AxumPath(doc_id): AxumPath<String>,
     Json(req): Json<WbReq>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
+    let t0 = Instant::now();
     let doc = state.docs.get(&doc_id).ok_or((StatusCode::NOT_FOUND, "Document not found".into()))?;
     let (temp, tint) = compute_wb_from_point(&doc.source_preview, req.x, req.y);
     let mut p = EditParams::from_json_patch(&req.params);
     p.temperature = temp;
     p.tint = tint;
-    Ok(Json(json!({ "temperature": temp, "tint": tint, "params": p })))
+    let updated = state
+        .docs
+        .update(&doc_id, |d| {
+            d.commit("White Balance Sample".into(), p.clone());
+            d.clone()
+        })
+        .unwrap();
+    let (rendered, engine_used, upscale_used, face_engine, faces_restored) =
+        run_full_render(&state, &updated.source_preview, &p, false);
+    Ok(Json(json!({
+        "doc_id": updated.doc_id,
+        "width": rendered.width(),
+        "height": rendered.height(),
+        "temperature": temp,
+        "tint": tint,
+        "image_data": encode_preview_b64(&rendered, 90),
+        "histogram": compute_histogram(&rendered),
+        "engine_used": engine_used,
+        "upscale_used": upscale_used,
+        "face_engine": face_engine,
+        "faces_restored": faces_restored,
+        "elapsed_ms": (t0.elapsed().as_secs_f64() * 1000.0).round(),
+        "interactive": false,
+        "params": updated.current_params,
+        "history": updated.history_payload(),
+        "snapshots": updated.snapshots_payload(),
+    })))
 }
 
 #[derive(Deserialize)]
@@ -754,8 +789,179 @@ async fn api_intelligence(
     }
     Ok(Json(json!({
         "summary": "Analyzed exposure, contrast, and color balance locally.",
+        "params_patch": p,
         "suggested_params": p,
         "quality_score": 88
+    })))
+}
+
+async fn api_export_comparison(
+    State(state): State<Arc<AppState>>,
+    AxumPath(doc_id): AxumPath<String>,
+    Json(body): Json<Value>,
+) -> Result<Response, (StatusCode, String)> {
+    let doc = state.docs.get(&doc_id).ok_or((StatusCode::NOT_FOUND, "Document not found".into()))?;
+    let p = body
+        .get("params")
+        .filter(|v| v.as_object().map(|m| !m.is_empty()).unwrap_or(false))
+        .map(EditParams::from_json_patch)
+        .unwrap_or_else(|| doc.current_params.clone());
+    let (after_img, _, _, _, _) = run_full_render(&state, &doc.source_preview, &p, false);
+    let before = doc.source_preview.resize_exact(after_img.width(), after_img.height(), image::imageops::FilterType::Triangle).to_rgb8();
+    let after = after_img.to_rgb8();
+    let (w, h) = (before.width(), before.height());
+    let mut combo = image::ImageBuffer::<image::Rgb<u8>, Vec<u8>>::new(w * 2, h);
+    for y in 0..h {
+        for x in 0..w {
+            combo.put_pixel(x, y, *before.get_pixel(x, y));
+            combo.put_pixel(x + w, y, *after.get_pixel(x, y));
+        }
+    }
+    let fmt = body.get("format").and_then(|v| v.as_str()).unwrap_or("png");
+    let (bytes, media, ext) = encode_export(&DynamicImage::ImageRgb8(combo), fmt, 95);
+    let stamp = Utc::now().format("%Y%m%d-%H%M%S");
+    let out_name = format!("{}_comparison_{stamp}{ext}", safe_stem(&doc.filename));
+    let _ = fs::create_dir_all(&state.cfg.export_dir);
+    let saved_path = state.cfg.export_dir.join(&out_name);
+    let _ = fs::write(&saved_path, &bytes);
+    Ok((
+        [
+            (header::CONTENT_TYPE, media.to_string()),
+            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{out_name}\"")),
+            (
+                header::HeaderName::from_static("x-saved-path"),
+                saved_path.to_string_lossy().to_string(),
+            ),
+        ],
+        bytes,
+    )
+        .into_response())
+}
+
+#[derive(Deserialize)]
+struct BatchFolderReq {
+    folder_path: String,
+    #[serde(default)]
+    params: Value,
+    #[serde(default = "default_jpeg")]
+    format: String,
+    #[serde(default = "default_quality")]
+    quality: u8,
+}
+
+async fn api_batch_folder(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<BatchFolderReq>,
+) -> Result<Json<Value>, (StatusCode, String)> {
+    let dir = PathBuf::from(&req.folder_path);
+    if !dir.is_dir() {
+        return Err((StatusCode::BAD_REQUEST, format!("Folder not found: {}", req.folder_path)));
+    }
+    let params = EditParams::from_json_patch(&req.params);
+    let out_dir = state.cfg.export_dir.join(format!("Batch_{}", Utc::now().format("%Y%m%d-%H%M%S")));
+    let _ = fs::create_dir_all(&out_dir);
+    let mut processed = 0usize;
+    if let Ok(entries) = fs::read_dir(&dir) {
+        for e in entries.flatten() {
+            let p = e.path();
+            let ext = p.extension().and_then(|s| s.to_str()).unwrap_or("");
+            if p.is_file() && is_supported_image_ext(ext) {
+                if let Ok(raw) = fs::read(&p) {
+                    if let Ok(img) = decode_image_bytes(&raw) {
+                        let (rendered, _, _, _, _) = run_full_render(&state, &img, &params, false);
+                        let (bytes, _, out_ext) = encode_export(&rendered, &req.format, req.quality);
+                        let name = format!("{}_oblique{out_ext}", safe_stem(&p.to_string_lossy()));
+                        let _ = fs::write(out_dir.join(name), &bytes);
+                        processed += 1;
+                    }
+                }
+            }
+        }
+    }
+    Ok(Json(json!({ "processed": processed, "output_dir": out_dir.to_string_lossy() })))
+}
+
+async fn api_batch_upload(
+    State(state): State<Arc<AppState>>,
+    mut mp: Multipart,
+) -> Result<Json<Value>, (StatusCode, String)> {
+    let mut params = EditParams::default();
+    let mut fmt = "jpeg".to_string();
+    let mut quality = 95u8;
+    let mut files: Vec<(String, Vec<u8>)> = Vec::new();
+    while let Some(field) = mp.next_field().await.map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))? {
+        let name = field.name().unwrap_or("").to_string();
+        match name.as_str() {
+            "params" => {
+                if let Ok(t) = field.text().await {
+                    if let Ok(v) = serde_json::from_str::<Value>(&t) {
+                        params = EditParams::from_json_patch(&v);
+                    }
+                }
+            }
+            "format" => { fmt = field.text().await.unwrap_or_else(|_| "jpeg".into()); }
+            "quality" => { quality = field.text().await.ok().and_then(|s| s.parse().ok()).unwrap_or(95); }
+            _ => {
+                if let Some(fname) = field.file_name().map(str::to_string) {
+                    if let Ok(b) = field.bytes().await {
+                        if !b.is_empty() {
+                            files.push((fname, b.to_vec()));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let out_dir = state.cfg.export_dir.join(format!("Batch_{}", Utc::now().format("%Y%m%d-%H%M%S")));
+    let _ = fs::create_dir_all(&out_dir);
+    let mut processed = 0usize;
+    for (fname, raw) in files {
+        if let Ok(img) = decode_image_bytes(&raw) {
+            let (rendered, _, _, _, _) = run_full_render(&state, &img, &params, false);
+            let (bytes, _, out_ext) = encode_export(&rendered, &fmt, quality);
+            let out_name = format!("{}_oblique{out_ext}", safe_stem(&fname));
+            let _ = fs::write(out_dir.join(out_name), &bytes);
+            processed += 1;
+        }
+    }
+    Ok(Json(json!({ "processed": processed, "output_dir": out_dir.to_string_lossy() })))
+}
+
+async fn api_save_filter_recipe(
+    State(state): State<Arc<AppState>>,
+    Json(body): Json<Value>,
+) -> Json<Value> {
+    let path = state.cfg.presets_dir.join("filter_recipes.json");
+    let mut list = fs::read_to_string(&path)
+        .ok()
+        .and_then(|t| serde_json::from_str::<Vec<Value>>(&t).ok())
+        .unwrap_or_default();
+    list.push(body);
+    let _ = fs::write(&path, serde_json::to_string_pretty(&list).unwrap_or_default());
+    Json(json!({ "saved": true, "recipes": list }))
+}
+
+async fn api_flows_run(
+    State(state): State<Arc<AppState>>,
+    AxumPath(doc_id): AxumPath<String>,
+    Json(_body): Json<Value>,
+) -> Result<Json<Value>, (StatusCode, String)> {
+    let doc = state.docs.get(&doc_id).ok_or((StatusCode::NOT_FOUND, "Document not found".into()))?;
+    let p = compute_auto_develop(&doc.source_preview);
+    let updated = state
+        .docs
+        .update(&doc_id, |d| {
+            d.commit("Oblique Flow".into(), p.clone());
+            d.clone()
+        })
+        .unwrap();
+    let (rendered, _, _, _, _) = run_full_render(&state, &updated.source_preview, &p, false);
+    Ok(Json(json!({
+        "doc_id": updated.doc_id,
+        "image_data": encode_preview_b64(&rendered, 90),
+        "histogram": compute_histogram(&rendered),
+        "params": updated.current_params,
+        "history": updated.history_payload(),
     })))
 }
 
@@ -778,7 +984,13 @@ async fn api_library_list(
     State(state): State<Arc<AppState>>,
     Query(_q): Query<HashMap<String, String>>,
 ) -> Json<Value> {
-    Json(json!({ "items": load_library(&state.cfg) }))
+    let items = load_library(&state.cfg);
+    Json(json!({
+        "items": items,
+        "total": items.len(),
+        "duplicate_groups": [],
+        "collections": ["Recent"]
+    }))
 }
 
 async fn api_library_add_from_doc(
@@ -907,15 +1119,20 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/documents/:doc_id/project/save", post(api_project_save))
         .route("/api/documents/:doc_id/project/load", post(api_project_load))
         .route("/api/documents/:doc_id/export", post(api_export))
+        .route("/api/documents/:doc_id/export-comparison", post(api_export_comparison))
+        .route("/api/batch/folder", post(api_batch_folder))
+        .route("/api/batch/upload", post(api_batch_upload))
         .route("/api/documents/:doc_id/intelligence", post(api_intelligence))
         .route("/api/documents/:doc_id/filter-preview", post(api_filter_preview))
         .route("/api/filters/catalog", get(api_filter_catalog))
+        .route("/api/filters/recipes", post(api_save_filter_recipe))
         .route("/api/library", get(api_library_list))
         .route("/api/library/add-from-doc/:doc_id", post(api_library_add_from_doc))
         .route("/api/library/:item_id/open", post(api_library_open))
         .route("/api/library/:item_id/toggle-fav", post(api_library_toggle_fav))
         .route("/api/library/:item_id", delete(api_library_delete))
         .route("/api/flows", get(api_flows_list))
+        .route("/api/flows/run/:doc_id", post(api_flows_run))
         .route("/api/video/list", get(api_video_list))
         .layer(DefaultBodyLimit::max(128 * 1024 * 1024))
         .with_state(state)
