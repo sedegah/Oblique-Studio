@@ -208,6 +208,12 @@
       <div class="viewport" id="viewport">
         <div class="canvas-badge" id="canvas-badge">ORIGINAL (BEFORE)</div>
         <div class="render-indicator" id="render-indicator">Rendering...</div>
+        <div class="zoom-float" id="zoom-float" role="toolbar" aria-label="Canvas zoom">
+          <button type="button" id="zf-out" title="Zoom Out (-)">&minus;</button>
+          <span id="zf-pct" title="Click for 100%">100%</span>
+          <button type="button" id="zf-in" title="Zoom In (+)">+</button>
+          <button type="button" id="zf-fit" title="Fit to Screen (0)">Fit</button>
+        </div>
         <div class="stage-transform" id="stage-transform">
           <img id="img-after" alt="Edited document" />
           <canvas class="clip-overlay" id="clip-canvas"></canvas>

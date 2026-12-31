@@ -15,9 +15,10 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
-use tao::platform::windows::IconExtWindows;
+use tao::platform::windows::{IconExtWindows, WindowExtWindows};
 use tao::window::{Icon, WindowBuilder};
-use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HANDLE};
+use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HANDLE, HWND};
+use windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute;
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
     SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
@@ -586,7 +587,26 @@ fn main() {
     }
 
     let window = match win_builder.build(&event_loop) {
-        Ok(w) => w,
+        Ok(w) => {
+            unsafe {
+                let hwnd = w.hwnd() as HWND;
+                let dark: i32 = 1;
+                let _ = DwmSetWindowAttribute(
+                    hwnd,
+                    20, // DWMWA_USE_IMMERSIVE_DARK_MODE
+                    &dark as *const _ as *const _,
+                    std::mem::size_of::<i32>() as u32,
+                );
+                let caption_color: u32 = 0x000F_0B0B; // #0b0b0f in COLORREF (0x00BBGGRR)
+                let _ = DwmSetWindowAttribute(
+                    hwnd,
+                    35, // DWMWA_CAPTION_COLOR (Windows 11)
+                    &caption_color as *const _ as *const _,
+                    std::mem::size_of::<u32>() as u32,
+                );
+            }
+            w
+        }
         Err(e) => {
             let msg = format!("Failed to create application window: {e}");
             log_line(&launcher_log, &msg);

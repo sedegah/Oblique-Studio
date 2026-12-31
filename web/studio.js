@@ -633,13 +633,15 @@
 
   function applyTransform() {
     $("stage-transform").style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
-    $("st-zoom").textContent = `${Math.round(state.zoom * 100)}%`;
+    const pct = `${Math.round(state.zoom * 100)}%`;
+    $("st-zoom").textContent = pct;
+    if ($("zf-pct")) $("zf-pct").textContent = pct;
   }
 
   function zoomToFit() {
     if (!state.previewW || !state.previewH) return;
     const host = $("viewport");
-    const scale = Math.min((host.clientWidth - 28) / state.previewW, (host.clientHeight - 28) / state.previewH, 1.0);
+    const scale = Math.min((host.clientWidth - 36) / state.previewW, (host.clientHeight - 36) / state.previewH, 3.0);
     state.zoom = Math.max(0.1, scale);
     state.panX = 0;
     state.panY = 0;
@@ -647,7 +649,7 @@
   }
 
   function setZoom(z) {
-    state.zoom = Math.max(0.1, Math.min(6.0, z));
+    state.zoom = Math.max(0.1, Math.min(12.0, z));
     applyTransform();
   }
 
@@ -907,10 +909,25 @@
     let dy = e.deltaY;
     if (e.deltaMode === 1) dy *= 16;
     else if (e.deltaMode === 2) dy *= 120;
-    const clamped = Math.max(-80, Math.min(80, dy));
-    const sens = e.ctrlKey ? 0.0045 : 0.0014;
-    setZoom(state.zoom * Math.exp(-clamped * sens));
+    const clamped = Math.max(-120, Math.min(120, dy));
+    const sens = e.ctrlKey ? 0.008 : 0.0032;
+    const prevZoom = state.zoom;
+    const nextZoom = Math.max(0.1, Math.min(12.0, prevZoom * Math.exp(-clamped * sens)));
+    const rect = $("viewport").getBoundingClientRect();
+    const cx = e.clientX - rect.left - rect.width / 2;
+    const cy = e.clientY - rect.top - rect.height / 2;
+    const ratio = nextZoom / prevZoom;
+    state.panX = cx - (cx - state.panX) * ratio;
+    state.panY = cy - (cy - state.panY) * ratio;
+    state.zoom = nextZoom;
+    applyTransform();
   }, { passive: false });
+
+  $("viewport").addEventListener("dblclick", (e) => {
+    if (!state.docId || e.target.closest("#split-line")) return;
+    if (state.zoom > 1.8) zoomToFit();
+    else setZoom(Math.max(2.0, state.zoom * 2.0));
+  });
 
   $("btn-crop-apply").addEventListener("click", () => {
     const r = state.cropRect;
@@ -1587,6 +1604,10 @@
   const zoom100 = () => { state.panX = 0; state.panY = 0; setZoom(1.0); };
   $("tb-zoom-100").addEventListener("click", zoom100);
   $("mi-zoom-100").addEventListener("click", zoom100);
+  if ($("zf-in")) $("zf-in").addEventListener("click", () => setZoom(state.zoom * 1.25));
+  if ($("zf-out")) $("zf-out").addEventListener("click", () => setZoom(state.zoom / 1.25));
+  if ($("zf-fit")) $("zf-fit").addEventListener("click", zoomToFit);
+  if ($("zf-pct")) $("zf-pct").addEventListener("click", zoom100);
 
   const toggleSplit = () => { if (!state.docId) return; state.splitEnabled = !state.splitEnabled; updateSplitUI(); };
   $("tb-split").addEventListener("click", toggleSplit);
@@ -1753,6 +1774,8 @@
     else if (e.key === "\\") toggleSplit();
     else if (k === "y") toggleTwoUp();
     else if (k === "j") toggleClip();
+    else if (e.key === "+" || e.key === "=") { e.preventDefault(); setZoom(state.zoom * 1.25); }
+    else if (e.key === "-" || e.key === "_") { e.preventDefault(); setZoom(state.zoom / 1.25); }
     else if (k === "o") toggleMaskOverlay();
     else if (k === "c") setCropMode(!state.cropMode);
     else if (k === "w") setEyedropperMode(!state.eyedropperMode);
