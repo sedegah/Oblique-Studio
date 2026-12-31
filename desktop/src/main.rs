@@ -15,7 +15,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
-use tao::window::WindowBuilder;
+use tao::platform::windows::IconExtWindows;
+use tao::window::{Icon, WindowBuilder};
 use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HANDLE};
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
@@ -572,12 +573,19 @@ fn main() {
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
-    let window = match WindowBuilder::new()
+    let app_icon = Icon::from_path(exe_dir.join("web").join("brand").join("oblique.ico"), None)
+        .ok()
+        .or_else(|| Icon::from_resource(1, None).ok());
+
+    let mut win_builder = WindowBuilder::new()
         .with_title("Oblique Studio")
         .with_inner_size(LogicalSize::new(1360.0, 860.0))
-        .with_min_inner_size(LogicalSize::new(1024.0, 680.0))
-        .build(&event_loop)
-    {
+        .with_min_inner_size(LogicalSize::new(1024.0, 680.0));
+    if let Some(icon) = app_icon {
+        win_builder = win_builder.with_window_icon(Some(icon));
+    }
+
+    let window = match win_builder.build(&event_loop) {
         Ok(w) => w,
         Err(e) => {
             let msg = format!("Failed to create application window: {e}");
