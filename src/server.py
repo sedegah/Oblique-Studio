@@ -87,7 +87,23 @@ pipeline = ObliquePipeline()
 docs = DocumentStore()
 
 import threading as _threading
-_threading.Thread(target=pipeline.warmup_gpu, daemon=True, name="oblique-gpu-warmup").start()
+
+
+def _deferred_warmup() -> None:
+    time.sleep(2.5)
+    try:
+        pipeline.warmup_gpu()
+    except Exception:
+        pass
+
+
+@app.on_event("startup")
+def _start_deferred_warmup() -> None:
+    _threading.Thread(
+        target=_deferred_warmup,
+        daemon=True,
+        name="oblique-gpu-warmup",
+    ).start()
 
 class RenderRequest(BaseModel):
     params: dict[str, Any] = Field(default_factory=dict)

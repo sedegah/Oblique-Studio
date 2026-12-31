@@ -10,24 +10,24 @@ Set-Location $Root
 $BuildVenv = Join-Path $Root ".venv-build"
 if (-not $SkipVenvSetup) {
     if (-not (Test-Path $BuildVenv)) {
-        Write-Host "[1/4] Creating clean lightweight build venv (.venv-build)..." -ForegroundColor Cyan
+        Write-Host "[1/5] Creating clean lightweight build venv (.venv-build)..." -ForegroundColor Cyan
         python -m venv $BuildVenv
     }
-    Write-Host "[2/4] Installing lightweight Full-AI runtime (onnxruntime-directml + pywebview + pyinstaller)..." -ForegroundColor Cyan
+    Write-Host "[2/5] Installing lightweight Full-AI runtime (onnxruntime-directml + pyinstaller)..." -ForegroundColor Cyan
     & "$BuildVenv\Scripts\python.exe" -m pip install --upgrade pip
     & "$BuildVenv\Scripts\python.exe" -m pip install `
-        pyinstaller pywebview onnxruntime-directml `
+        pyinstaller onnxruntime-directml `
         fastapi uvicorn python-multipart pillow pillow-heif opencv-python-headless numpy rawpy
 }
 
-Write-Host "[3/4] Compiling dist\Oblique\Oblique.exe (--onedir)..." -ForegroundColor Cyan
+Write-Host "[3/5] Compiling local imaging engine dist\Oblique\ObliqueEngine.exe (--onedir)..." -ForegroundColor Cyan
 & "$BuildVenv\Scripts\python.exe" -m PyInstaller `
     --noconfirm `
     --clean `
-    --windowed `
+    --console `
     --onedir `
-    --name "Oblique" `
-    --icon "web\brand\oblique.ico" `
+    --name "ObliqueEngine" `
+    --contents-directory "_internal" `
     --exclude-module torch `
     --exclude-module torchvision `
     --exclude-module torchaudio `
@@ -35,6 +35,9 @@ Write-Host "[3/4] Compiling dist\Oblique\Oblique.exe (--onedir)..." -ForegroundC
     --exclude-module matplotlib `
     --exclude-module tkinter `
     --exclude-module pytest `
+    --exclude-module webview `
+    --exclude-module pythonnet `
+    --exclude-module clr_loader `
     --hidden-import uvicorn.logging `
     --hidden-import uvicorn.loops.auto `
     --hidden-import uvicorn.protocols.http.auto `
@@ -43,13 +46,32 @@ Write-Host "[3/4] Compiling dist\Oblique\Oblique.exe (--onedir)..." -ForegroundC
     --hidden-import uvicorn.lifespan.on `
     --paths "$Root" `
     --paths "$Root\src" `
-    "src\oblique_desktop.py"
+    "src\oblique_engine.py"
 if ($LASTEXITCODE -ne 0) {
-    throw "PyInstaller build failed with exit code $LASTEXITCODE"
+    throw "PyInstaller engine build failed with exit code $LASTEXITCODE"
 }
 
-Write-Host "[4/4] Copying web assets and ONNX weights next to Oblique.exe..." -ForegroundColor Cyan
 $DistDir = Join-Path $Root "dist\Oblique"
+$EngineDist = Join-Path $Root "dist\ObliqueEngine"
+if (Test-Path $DistDir) {
+    Remove-Item -Recurse -Force $DistDir
+}
+Move-Item -Path $EngineDist -Destination $DistDir
+
+Write-Host "[4/5] Compiling native Rust WebView2 shell (desktop\ -> dist\Oblique\Oblique.exe)..." -ForegroundColor Cyan
+Push-Location (Join-Path $Root "desktop")
+try {
+    cargo build --release
+    if ($LASTEXITCODE -ne 0) {
+        throw "Rust desktop shell build failed with exit code $LASTEXITCODE"
+    }
+} finally {
+    Pop-Location
+}
+Copy-Item -Force (Join-Path $Root "desktop\target\release\Oblique.exe") (Join-Path $DistDir "Oblique.exe")
+Copy-Item -Force (Join-Path $Root "desktop\target\release\Oblique.exe") (Join-Path $Root "Oblique.exe")
+
+Write-Host "[5/5] Copying web assets and ONNX weights next to Oblique.exe..." -ForegroundColor Cyan
 Copy-Item -Recurse -Force "web" (Join-Path $DistDir "web")
 New-Item -ItemType Directory -Force -Path (Join-Path $DistDir "weights") | Out-Null
 
@@ -65,7 +87,7 @@ if (Test-Path $BuildDir) {
 }
 
 Write-Host ""
-Write-Host "Build complete: $DistDir\Oblique.exe ($TotalMB MB total)" -ForegroundColor Green
+Write-Host "Build complete: $DistDir\Oblique.exe + ObliqueEngine.exe ($TotalMB MB total)" -ForegroundColor Green
 
 if (-not $SkipInstaller) {
     $IssPath = Join-Path $Root "installer\Oblique.iss"
@@ -77,7 +99,7 @@ if (-not $SkipInstaller) {
     ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 
     if ((Test-Path $IssPath) -and $Iscc) {
-        Write-Host "[5/5] Building Windows installer (dist\ObliqueSetup.exe)..." -ForegroundColor Cyan
+        Write-Host "[6/6] Building Windows installer (dist\ObliqueSetup.exe)..." -ForegroundColor Cyan
         & $Iscc $IssPath
         if ($LASTEXITCODE -ne 0) {
             throw "Inno Setup compiler failed with exit code $LASTEXITCODE"

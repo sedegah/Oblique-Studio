@@ -1,0 +1,29 @@
+[package]
+name = "oblique-desktop"
+version = "1.2.0"
+edition = "2021"
+description = "Native Windows desktop shell for Oblique Studio"
+
+[[bin]]
+name = "Oblique"
+path = "src/main.rs"
+
+[dependencies]
+tao = "0.30"
+wry = "0.47"
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+winres = "0.1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
