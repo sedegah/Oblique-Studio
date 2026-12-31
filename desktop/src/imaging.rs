@@ -225,6 +225,35 @@ pub fn process_parametric_edits(img: &DynamicImage, p: &EditParams) -> DynamicIm
     let (w, h) = (rgb_img.width() as usize, rgb_img.height() as usize);
     let src = rgb_img.as_raw();
 
+    // Gentle gray-world Auto WB gains (matching Python _gentle_auto_color)
+    let auto_wb_amt = (p.auto_wb / 100.0).clamp(0.0, 1.0);
+    let (wb_r, wb_g, wb_b) = if auto_wb_amt > 0.01 {
+        let mut sr = 0.0f64;
+        let mut sg = 0.0f64;
+        let mut sb = 0.0f64;
+        let mut n = 0u64;
+        for chunk in src.chunks_exact(12) {
+            sr += chunk[0] as f64;
+            sg += chunk[1] as f64;
+            sb += chunk[2] as f64;
+            n += 1;
+        }
+        let n = n.max(1) as f64;
+        let (mr, mg, mb) = (sr / n / 255.0, sg / n / 255.0, sb / n / 255.0);
+        let gray = (mr + mg + mb) / 3.0;
+        if gray > 0.04 {
+            let gr = (gray / mr.max(1e-4)).clamp(0.85, 1.18) as f32;
+            let gg = (gray / mg.max(1e-4)).clamp(0.85, 1.18) as f32;
+            let gb = (gray / mb.max(1e-4)).clamp(0.85, 1.18) as f32;
+            let mix = 0.45 * auto_wb_amt;
+            (1.0 + (gr - 1.0) * mix, 1.0 + (gg - 1.0) * mix, 1.0 + (gb - 1.0) * mix)
+        } else {
+            (1.0, 1.0, 1.0)
+        }
+    } else {
+        (1.0, 1.0, 1.0)
+    };
+
     let exp_gain = 2.0f32.powf(p.exposure.clamp(-4.0, 4.0));
     let contrast = (p.contrast / 100.0).clamp(-1.0, 1.0);
     let highlights = (p.highlights / 100.0).clamp(-1.0, 1.0);
@@ -304,17 +333,30 @@ pub fn process_parametric_edits(img: &DynamicImage, p: &EditParams) -> DynamicIm
                 let mut g = row_src[idx + 1] as f32 / 255.0;
                 let mut b = row_src[idx + 2] as f32 / 255.0;
 
-                // Exposure & White Balance
-                r *= exp_gain * (1.0 + temp * 0.22 + tint * 0.08);
-                g *= exp_gain * (1.0 - tint * 0.14);
-                b *= exp_gain * (1.0 - temp * 0.22 + tint * 0.08);
+                // Exposure, Auto-WB & White Balance
+                r *= exp_gain * wb_r * (1.0 + temp * 0.22 + tint * 0.08);
+                g *= exp_gain * wb_g * (1.0 - tint * 0.14);
+                b *= exp_gain * wb_b * (1.0 - temp * 0.22 + tint * 0.08);
 
-                // Lowlight lift
+                // Linear-light Lowlight lift with black anchor & highlight roll-off (matches Python enhance.py)
                 if lowlight > 0.001 {
-                    let lift = lowlight * 0.35;
-                    r = r + lift * (1.0 - r) * (1.0 - r);
-                    g = g + lift * (1.0 - g) * (1.0 - g);
-                    b = b + lift * (1.0 - b) * (1.0 - b);
+                    let s2l = |v: f32| -> f32 {
+                        let c = v.clamp(0.0, 1.0);
+                        if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+                    };
+                    let l2s = |v: f32| -> f32 {
+                        let c = v.clamp(0.0, 1.0);
+                        if c <= 0.0031308 { c * 12.92 } else { 1.055 * c.powf(1.0 / 2.4) - 0.055 }
+                    };
+                    let (lr, lg, lb) = (s2l(r), s2l(g), s2l(b));
+                    let y_lin = (0.2126 * lr + 0.7152 * lg + 0.0722 * lb).clamp(0.0, 1.0);
+                    let black_anchor = (y_lin / 0.015).clamp(0.35, 1.0);
+                    let raw_gain = 1.0 + lowlight * 1.9 * (1.0 - y_lin).powf(2.1);
+                    let gain = 1.0 + (raw_gain - 1.0) * black_anchor;
+                    let roll = 1.0 / (1.0 + 0.22 * lowlight * y_lin * gain);
+                    r = l2s(lr * gain * roll);
+                    g = l2s(lg * gain * roll);
+                    b = l2s(lb * gain * roll);
                 }
 
                 // Highlights / Shadows / Whites / Blacks
@@ -470,21 +512,51 @@ pub fn process_parametric_edits(img: &DynamicImage, p: &EditParams) -> DynamicIm
         ImageBuffer::<Rgb<u8>, Vec<u8>>::from_raw(w as u32, h as u32, out_raw).unwrap(),
     );
 
-    // Clarity + Sharpen (fast unsharp mask)
-    let sharp_amt = (p.sharpen / 100.0 * 0.9 + p.clarity / 100.0 * 0.45 + p.texture / 100.0 * 0.25).clamp(-0.6, 1.8);
-    if sharp_amt.abs() > 0.04 {
-        let blurred = result.blur(p.sharpen_radius.clamp(0.6, 3.5));
+    // Two-scale Clarity + Fine Detail Sharpen with noise threshold + gentle S-curve (matches Python enhance.py)
+    let clarity_s = (p.clarity / 100.0).clamp(-1.0, 1.0);
+    let sharp_s = (p.sharpen / 100.0 + p.texture / 100.0 * 0.35).clamp(-0.6, 1.5);
+    if clarity_s.abs() > 0.03 {
+        let mid_r = (w.min(h) as f32 / 1000.0).max(1.0) * 6.5;
+        let blurred_mid = result.blur(mid_r.clamp(3.0, 12.0));
         let a_raw = result.to_rgb8();
-        let b_raw = blurred.to_rgb8();
+        let b_raw = blurred_mid.to_rgb8();
+        let mut buf = vec![0u8; w * h * 3];
+        let a_slice = a_raw.as_raw();
+        let b_slice = b_raw.as_raw();
+        let gain = 0.32 * clarity_s;
+        let scurve = 0.18 * clarity_s;
+        buf.par_chunks_mut(w * 3).enumerate().for_each(|(y, row)| {
+            let base = y * w * 3;
+            for i in 0..(w * 3) {
+                let orig = a_slice[base + i] as f32 / 255.0;
+                let blur = b_slice[base + i] as f32 / 255.0;
+                let mut v = (orig + (orig - blur) * gain).clamp(0.0, 1.0);
+                v = (v + scurve * v * (1.0 - v) * (2.0 * v - 1.0)).clamp(0.0, 1.0);
+                row[i] = (v * 255.0) as u8;
+            }
+        });
+        result = DynamicImage::ImageRgb8(
+            ImageBuffer::<Rgb<u8>, Vec<u8>>::from_raw(w as u32, h as u32, buf).unwrap(),
+        );
+    }
+
+    if sharp_s.abs() > 0.03 {
+        let blurred_fine = result.blur(p.sharpen_radius.clamp(0.7, 2.5));
+        let a_raw = result.to_rgb8();
+        let b_raw = blurred_fine.to_rgb8();
         let mut sharp_buf = vec![0u8; w * h * 3];
         let a_slice = a_raw.as_raw();
         let b_slice = b_raw.as_raw();
+        let thresh = (p.sharpen_masking / 100.0 * 0.02 + 0.006).clamp(0.004, 0.03);
+        let gain = 0.85 * sharp_s;
         sharp_buf.par_chunks_mut(w * 3).enumerate().for_each(|(y, row)| {
             let base = y * w * 3;
             for i in 0..(w * 3) {
-                let orig = a_slice[base + i] as f32;
-                let blur = b_slice[base + i] as f32;
-                row[i] = (orig + (orig - blur) * sharp_amt).clamp(0.0, 255.0) as u8;
+                let orig = a_slice[base + i] as f32 / 255.0;
+                let blur = b_slice[base + i] as f32 / 255.0;
+                let diff = orig - blur;
+                let clean_diff = diff.signum() * (diff.abs() - thresh).max(0.0);
+                row[i] = ((orig + clean_diff * gain).clamp(0.0, 1.0) * 255.0) as u8;
             }
         });
         result = DynamicImage::ImageRgb8(
@@ -564,23 +636,122 @@ pub fn compute_histogram(img: &DynamicImage) -> Value {
     })
 }
 
-pub fn compute_auto_develop(img: &DynamicImage) -> EditParams {
+pub fn compute_auto_develop(img: &DynamicImage, use_neural_restore: bool, has_faces: bool) -> EditParams {
     let rgb = img.to_rgb8();
-    let mut sum = 0.0f64;
-    let mut count = 0u64;
+    let (w, h) = (rgb.width(), rgb.height());
+    let max_side = w.max(h);
+
+    let mut lumas: Vec<f32> = Vec::with_capacity(((w * h) / 4 + 1) as usize);
+    let mut sum_r = 0.0f64;
+    let mut sum_g = 0.0f64;
+    let mut sum_b = 0.0f64;
+    let mut sum_sat = 0.0f64;
     for px in rgb.pixels().step_by(4) {
-        sum += 0.2126 * px[0] as f64 + 0.7152 * px[1] as f64 + 0.0722 * px[2] as f64;
-        count += 1;
+        let r = px[0] as f32 / 255.0;
+        let g = px[1] as f32 / 255.0;
+        let b = px[2] as f32 / 255.0;
+        lumas.push(0.2126 * r + 0.7152 * g + 0.0722 * b);
+        sum_r += r as f64;
+        sum_g += g as f64;
+        sum_b += b as f64;
+        sum_sat += (r.max(g).max(b) - r.min(g).min(b)) as f64;
     }
-    let mean = (sum / count.max(1) as f64) as f32 / 255.0;
+    let n = lumas.len().max(1) as f64;
+    lumas.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let pct = |q: f32| -> f32 {
+        let idx = ((lumas.len().saturating_sub(1)) as f32 * q).round() as usize;
+        lumas.get(idx).copied().unwrap_or(0.5)
+    };
+    let p5 = pct(0.05);
+    let p50 = pct(0.50);
+    let p95 = pct(0.95);
+    let mean_l = (lumas.iter().map(|&v| v as f64).sum::<f64>() / n) as f32;
+
+    // Fast Laplacian variance estimate for blur detection
+    let mut lap_sum = 0.0f64;
+    let mut lap_sq = 0.0f64;
+    let mut lap_n = 0u64;
+    let step = (w.min(h) / 160).max(1);
+    for y in (step..(h.saturating_sub(step))).step_by(step as usize) {
+        for x in (step..(w.saturating_sub(step))).step_by(step as usize) {
+            let l_at = |xx: u32, yy: u32| -> f64 {
+                let p = rgb.get_pixel(xx, yy);
+                0.2126 * p[0] as f64 + 0.7152 * p[1] as f64 + 0.0722 * p[2] as f64
+            };
+            let v = -4.0 * l_at(x, y)
+                + l_at(x - 1, y)
+                + l_at(x + 1, y)
+                + l_at(x, y - 1)
+                + l_at(x, y + 1);
+            lap_sum += v;
+            lap_sq += v * v;
+            lap_n += 1;
+        }
+    }
+    let lap_mean = lap_sum / lap_n.max(1) as f64;
+    let sharpness = (lap_sq / lap_n.max(1) as f64 - lap_mean * lap_mean).max(0.0);
+    let is_blurry = sharpness < 140.0 || max_side < 700;
+
+    let target_mid = if p50 < 0.28 { 0.44 } else { 0.48 };
+    let ev = ((target_mid - p50) * 0.80).clamp(-0.35, 0.45);
+    let is_lowlight = p50 < 0.24 || mean_l < 0.26;
+
+    let shadows = if p5 < 0.22 { ((0.30 - p5) * 90.0).clamp(6.0, 28.0) } else { 8.0 };
+    let highlights = if p95 > 0.80 { (-(p95 - 0.78) * 75.0).clamp(-24.0, -4.0) } else { -6.0 };
+    let lowlight_lift = if is_lowlight { ((0.26 - p50) * 140.0).clamp(0.0, 35.0) } else { 0.0 };
+
+    let (rm, gm, bm) = (sum_r / n, sum_g / n, sum_b / n);
+    let color_spread = rm.max(gm).max(bm) - rm.min(gm).min(bm);
+    let auto_wb = if color_spread > 0.12 { 0.0 } else { 16.0 };
+
+    let dyn_range = p95 - p5;
+    let contrast: f32 = if has_faces {
+        if dyn_range > 0.65 { 6.0 } else { 14.0 }
+    } else if dyn_range > 0.65 {
+        10.0
+    } else {
+        18.0
+    };
+    let dehaze = ((p5 - 0.06) * 120.0).clamp(0.0, if has_faces { 12.0 } else { 20.0 });
+    let sat_est = (sum_sat / n) as f32;
+    let vibrance = ((0.36 - sat_est) * 60.0).clamp(6.0, if has_faces { 16.0 } else { 24.0 });
+
     let mut p = EditParams::default();
-    p.exposure = ((0.46 - mean) * 1.4).clamp(-0.8, 0.85);
-    p.contrast = 14.0;
-    p.highlights = -16.0;
-    p.shadows = if mean < 0.35 { 28.0 } else { 16.0 };
-    p.clarity = 16.0;
-    p.vibrance = 16.0;
-    p.sharpen = 20.0;
+    p.exposure = (ev * 100.0).round() / 100.0;
+    p.contrast = contrast.round();
+    p.highlights = highlights.round();
+    p.shadows = shadows.round();
+    p.whites = if p95 < 0.86 { 4.0 } else { 0.0 };
+    p.blacks = if p5 > 0.06 { -3.0 } else { 0.0 };
+    p.dehaze = dehaze.round();
+    p.lowlight_lift = lowlight_lift.round();
+    p.auto_wb = auto_wb;
+    p.vibrance = vibrance.round();
+    p.texture = if use_neural_restore {
+        if has_faces { 6.0 } else { 14.0 }
+    } else if has_faces {
+        18.0
+    } else {
+        28.0
+    };
+    p.clarity = if use_neural_restore {
+        if has_faces { 6.0 } else { 14.0 }
+    } else if has_faces {
+        16.0
+    } else {
+        28.0
+    };
+    p.sharpen = if use_neural_restore {
+        if has_faces { 14.0 } else { 24.0 }
+    } else {
+        38.0
+    };
+    p.sharpen_radius = 1.0;
+    p.sharpen_masking = if has_faces { 48.0 } else { 22.0 };
+    p.upscale = if use_neural_restore { "restore".into() } else { "off".into() };
+    p.ai_denoise = if is_lowlight || is_blurry { 42.0 } else { 25.0 };
+    p.face_restore = has_faces;
+    p.face_fidelity = if is_blurry { 0.58 } else { 0.78 };
     p
 }
 

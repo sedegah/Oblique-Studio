@@ -70,6 +70,10 @@ impl OnnxEngine {
             .map_err(|e| format!("Failed to load {}: {e}", model_path.display()))
     }
 
+    pub fn realesrgan_available(&self) -> bool {
+        self.find_ort_dll().is_some() && self.cfg.realesrgan_onnx().exists()
+    }
+
     pub fn status_json(&self) -> Value {
         let ort_dll_present = self.find_ort_dll().is_some();
         let esrgan_present = self.cfg.realesrgan_onnx().exists();
@@ -266,15 +270,28 @@ impl OnnxEngine {
         }
     }
 
-    pub fn restore_face_codeformer(&self, img: &DynamicImage, fidelity: f32) -> Result<DynamicImage, String> {
+    pub fn restore_face_codeformer(&self, img: &DynamicImage, fidelity: f32) -> Result<(DynamicImage, usize), String> {
         let mut guard = self.codeformer.lock().map_err(|_| "CodeFormer lock poisoned")?;
         if guard.is_none() {
             *guard = Some(self.create_session(&self.cfg.codeformer_onnx())?);
         }
         let session = guard.as_mut().unwrap();
 
-        let (orig_w, orig_h) = (img.width(), img.height());
-        let resized = img.resize_exact(512, 512, FilterType::Lanczos3).to_rgb8();
+        let src_rgb = img.to_rgb8();
+        let (orig_w, orig_h) = (src_rgb.width(), src_rgb.height());
+        let mut out = src_rgb.clone();
+
+        // Crop a centered upper-portrait square region (avoid squashing whole landscape/portrait images to 512x512!)
+        let crop_side = (orig_w.min(orig_h) as f32 * 0.78).round().max(128.0) as u32;
+        let cx = orig_w / 2;
+        let cy = (orig_h as f32 * 0.42).round() as u32;
+        let x0 = cx.saturating_sub(crop_side / 2).min(orig_w.saturating_sub(crop_side));
+        let y0 = cy.saturating_sub(crop_side / 2).min(orig_h.saturating_sub(crop_side));
+        let crop_w = crop_side.min(orig_w - x0);
+        let crop_h = crop_side.min(orig_h - y0);
+
+        let crop_img = img.crop_imm(x0, y0, crop_w, crop_h);
+        let resized = crop_img.resize_exact(512, 512, FilterType::Lanczos3).to_rgb8();
         let mut input = Array4::<f32>::zeros((1, 3, 512, 512));
         for y in 0..512usize {
             for x in 0..512usize {
@@ -303,27 +320,37 @@ impl OnnxEngine {
             }
         }
 
-        let restored_full = DynamicImage::ImageRgb8(restored_512)
-            .resize_exact(orig_w, orig_h, FilterType::Lanczos3)
+        let restored_crop = DynamicImage::ImageRgb8(restored_512)
+            .resize_exact(crop_w, crop_h, FilterType::Lanczos3)
             .to_rgb8();
-        let src_rgb = img.to_rgb8();
-        let blend = (1.0 - fidelity.clamp(0.0, 1.0) * 0.45).clamp(0.35, 1.0);
-        let mut out = ImageBuffer::<Rgb<u8>, Vec<u8>>::new(orig_w, orig_h);
-        for y in 0..orig_h {
-            for x in 0..orig_w {
-                let s = src_rgb.get_pixel(x, y);
-                let r = restored_full.get_pixel(x, y);
-                out.put_pixel(
-                    x,
-                    y,
-                    Rgb([
-                        (s[0] as f32 * (1.0 - blend) + r[0] as f32 * blend) as u8,
-                        (s[1] as f32 * (1.0 - blend) + r[1] as f32 * blend) as u8,
-                        (s[2] as f32 * (1.0 - blend) + r[2] as f32 * blend) as u8,
-                    ]),
-                );
+
+        // Feathered elliptical blend into full-res image (preserves outer sharpness & skin tone)
+        let strength = (1.0 - fidelity.clamp(0.0, 1.0) * 0.45).clamp(0.35, 0.92);
+        let hcx = crop_w as f32 * 0.5;
+        let hcy = crop_h as f32 * 0.5;
+        let rx = (crop_w as f32 * 0.44).max(1.0);
+        let ry = (crop_h as f32 * 0.44).max(1.0);
+        for dy in 0..crop_h {
+            for dx in 0..crop_w {
+                let nx = (dx as f32 - hcx) / rx;
+                let ny = (dy as f32 - hcy) / ry;
+                let ell = (1.0 - ((nx * nx + ny * ny - 0.55) / 0.45)).clamp(0.0, 1.0);
+                let alpha = ell * ell * (3.0 - 2.0 * ell) * strength;
+                if alpha > 0.002 {
+                    let s = src_rgb.get_pixel(x0 + dx, y0 + dy);
+                    let r = restored_crop.get_pixel(dx, dy);
+                    out.put_pixel(
+                        x0 + dx,
+                        y0 + dy,
+                        Rgb([
+                            (s[0] as f32 * (1.0 - alpha) + r[0] as f32 * alpha) as u8,
+                            (s[1] as f32 * (1.0 - alpha) + r[1] as f32 * alpha) as u8,
+                            (s[2] as f32 * (1.0 - alpha) + r[2] as f32 * alpha) as u8,
+                        ]),
+                    );
+                }
             }
         }
-        Ok(DynamicImage::ImageRgb8(out))
+        Ok((DynamicImage::ImageRgb8(out), 1))
     }
 }

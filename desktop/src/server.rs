@@ -58,32 +58,58 @@ fn run_full_render(
     params: &EditParams,
     interactive: bool,
 ) -> (DynamicImage, String, String, String, usize) {
-    let mut img = process_parametric_edits(base, params);
     let mut engine_used = "rust-parametric".to_string();
     let mut upscale_used = "off".to_string();
     let mut face_engine = "off".to_string();
     let mut faces_restored = 0usize;
 
+    // 1. Apply geometry first, then Real-ESRGAN neural restoration/upscale BEFORE parametric polish
+    let mut img = crate::imaging::apply_geometry(base, params);
+
     if !interactive {
+        let up_mode = params.upscale.trim().to_ascii_lowercase();
+        if up_mode == "restore" || up_mode == "2x" || up_mode == "4x" {
+            let scale = match up_mode.as_str() {
+                "4x" => 4.0,
+                "2x" => 2.0,
+                _ => 1.0, // "restore": 4x neural super-res downsampled to 1.0x via Lanczos3!
+            };
+            if let Ok(up) = state.onnx.upscale_realesrgan(&img, scale) {
+                img = up;
+                upscale_used = up_mode;
+                engine_used = "realesrgan-directml".into();
+            }
+        }
+    }
+
+    // 2. Apply full parametric tone/color/clarity/sharpen (without re-applying geometry)
+    let mut no_geom = params.clone();
+    no_geom.rotate_90 = 0;
+    no_geom.flip_h = false;
+    no_geom.flip_v = false;
+    no_geom.crop_x = 0.0;
+    no_geom.crop_y = 0.0;
+    no_geom.crop_w = 1.0;
+    no_geom.crop_h = 1.0;
+    img = process_parametric_edits(&img, &no_geom);
+
+    // 3. Neural Face Restoration & Background Removal
+    if !interactive {
+        if params.face_restore {
+            if let Ok((restored, count)) = state.onnx.restore_face_codeformer(&img, params.face_fidelity) {
+                img = restored;
+                if count > 0 {
+                    face_engine = "codeformer-directml".into();
+                    faces_restored = count;
+                }
+            }
+        }
         if params.remove_bg != "off" && !params.remove_bg.is_empty() {
             if let Ok(cut) = state.onnx.remove_background_u2net(&img, &params.remove_bg) {
                 img = cut;
-                engine_used = "u2net-directml".into();
-            }
-        }
-        if params.face_restore {
-            if let Ok(restored) = state.onnx.restore_face_codeformer(&img, params.face_fidelity) {
-                img = restored;
-                face_engine = "codeformer-directml".into();
-                faces_restored = 1;
-            }
-        }
-        if params.upscale == "2x" || params.upscale == "4x" {
-            let scale = if params.upscale == "4x" { 4.0 } else { 2.0 };
-            if let Ok(up) = state.onnx.upscale_realesrgan(&img, scale) {
-                img = up;
-                upscale_used = params.upscale.clone();
-                engine_used = "realesrgan-directml".into();
+                if engine_used == "rust-parametric" {
+                    engine_used = "u2net-directml".into();
+                }
             }
         }
     }
@@ -398,27 +424,40 @@ async fn api_auto_develop(
     State(state): State<Arc<AppState>>,
     AxumPath(doc_id): AxumPath<String>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
+    let t0 = Instant::now();
     let doc = state.docs.get(&doc_id).ok_or((StatusCode::NOT_FOUND, "Document not found".into()))?;
-    let auto_p = compute_auto_develop(&doc.source_preview);
+    let use_neural = state.onnx.realesrgan_available();
+    let mut auto_p = compute_auto_develop(&doc.source_preview, use_neural, false);
+    auto_p.rotate_90 = doc.current_params.rotate_90;
+    auto_p.flip_h = doc.current_params.flip_h;
+    auto_p.flip_v = doc.current_params.flip_v;
+    auto_p.straighten = doc.current_params.straighten;
+    auto_p.crop_x = doc.current_params.crop_x;
+    auto_p.crop_y = doc.current_params.crop_y;
+    auto_p.crop_w = doc.current_params.crop_w;
+    auto_p.crop_h = doc.current_params.crop_h;
+
     let updated = state
         .docs
         .update(&doc_id, |d| {
-            d.commit("Auto Develop".into(), auto_p.clone());
+            d.commit("Smart Auto-Develop (AI)".into(), auto_p.clone());
             d.clone()
         })
         .unwrap();
     let (rendered, engine_used, upscale_used, face_engine, faces_restored) =
-        run_full_render(&state, &updated.source_preview, &auto_p, true);
+        run_full_render(&state, &updated.source_preview, &auto_p, false);
     Ok(Json(json!({
         "doc_id": updated.doc_id,
         "width": rendered.width(),
         "height": rendered.height(),
-        "image_data": encode_preview_b64(&rendered, 90),
+        "image_data": encode_preview_b64(&rendered, 92),
         "histogram": compute_histogram(&rendered),
         "engine_used": engine_used,
         "upscale_used": upscale_used,
         "face_engine": face_engine,
         "faces_restored": faces_restored,
+        "elapsed_ms": (t0.elapsed().as_secs_f64() * 1000.0).round(),
+        "interactive": false,
         "params": updated.current_params,
         "history": updated.history_payload(),
         "snapshots": updated.snapshots_payload(),
@@ -771,7 +810,7 @@ async fn api_intelligence(
 ) -> Result<Json<Value>, (StatusCode, String)> {
     let doc = state.docs.get(&doc_id).ok_or((StatusCode::NOT_FOUND, "Document not found".into()))?;
     let prompt = body.get("prompt").and_then(|v| v.as_str()).unwrap_or("").to_lowercase();
-    let mut p = compute_auto_develop(&doc.source_preview);
+    let mut p = compute_auto_develop(&doc.source_preview, state.onnx.realesrgan_available(), false);
     if prompt.contains("warm") || prompt.contains("golden") {
         p.temperature += 18.0;
     }
@@ -947,7 +986,7 @@ async fn api_flows_run(
     Json(_body): Json<Value>,
 ) -> Result<Json<Value>, (StatusCode, String)> {
     let doc = state.docs.get(&doc_id).ok_or((StatusCode::NOT_FOUND, "Document not found".into()))?;
-    let p = compute_auto_develop(&doc.source_preview);
+    let p = compute_auto_develop(&doc.source_preview, state.onnx.realesrgan_available(), false);
     let updated = state
         .docs
         .update(&doc_id, |d| {
