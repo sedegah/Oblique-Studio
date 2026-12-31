@@ -9,8 +9,8 @@ fn main() {
         res.set("FileDescription", "Oblique Studio");
         res.set("CompanyName", "Kimathi Sedegah");
         res.set("LegalCopyright", "Copyright (c) Oblique Studio");
-        res.set("ProductVersion", "1.2.0.0");
-        res.set("FileVersion", "1.2.0.0");
+        res.set("ProductVersion", "1.3.0.0");
+        res.set("FileVersion", "1.3.0.0");
         if let Err(e) = res.compile() {
             eprintln!("cargo:warning=winres failed: {e}");
         }

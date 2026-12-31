@@ -13,6 +13,7 @@ msix_stage/
 AppxPackages/
 web/
 *.exe
+*.dll
 *.bin
 *.msi
 *.msix
@@ -22,6 +23,7 @@ web/
 *.cer
 *.pfx
 *.iss
+*.ps1
 *.spec
 ObliqueSetup*
 *.bmp
